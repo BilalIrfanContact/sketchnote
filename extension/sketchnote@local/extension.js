@@ -46,7 +46,8 @@ const TEXT_MIME = 'text/plain;charset=utf-8';
 const CAPTURES = GLib.build_filenamev([GLib.get_user_data_dir(), 'sketchnote', 'captures']);
 const CONFIG_FILE = GLib.build_filenamev([GLib.get_user_config_dir(), 'sketchnote', 'config.toml']);
 const FADE_HOLD = 0.5;         // seconds a finished stroke stays fully visible
-const FADE_TIME = 1.0;         // ...then fades out over this long
+const FADE_TIME = 1.0;         // ...then fades down to a faint ghost over this long
+const GHOST_ALPHA = 0.25;      // faint trail kept on the current view until Finish or view change
 const PIN_MAX_MOVE = 5;        // a Shift+press that moves less than this is a pin
 const POLL_MS = 10;
 const GLOW_WIDTH = 28;         // px of red fade along each screen edge
@@ -182,9 +183,6 @@ class Ink {
             width: global.stage.width, height: global.stage.height});
         this.actor.connect('repaint', area => this._paint(area));
         this._tick = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 33, () => {
-            const t = now() / 1e6;
-            this.items = this.items.filter(it => it.doneAt === null ||
-                t - it.doneAt < FADE_HOLD + FADE_TIME);
             this.actor.queue_repaint();
             return GLib.SOURCE_CONTINUE;
         });
@@ -192,6 +190,14 @@ class Ink {
 
     remove(item) {
         this.items = this.items.filter(it => it !== item);
+        this.actor.queue_repaint();
+    }
+
+    // Drops finished ghosts when the view changes (window switch or Interact click),
+    // so marks from an earlier screen don't float over a new page.
+    clearFinished() {
+        this.items = this.items.filter(it => it.doneAt === null);
+        this.actor.queue_repaint();
     }
 
     _paint(area) {
@@ -201,8 +207,8 @@ class Ink {
         cr.setLineJoin(Cairo.LineJoin.ROUND);
         cr.setLineWidth(3);
         for (const it of this.items) {
-            const fade = it.doneAt === null ? 0 : (t - it.doneAt - FADE_HOLD) / FADE_TIME;
-            const alpha = 1 - Math.min(1, Math.max(0, fade));
+            const fade = it.doneAt === null ? 0 : Math.min(1, Math.max(0, (t - it.doneAt - FADE_HOLD) / FADE_TIME));
+            const alpha = 1 - fade * (1 - GHOST_ALPHA);
             cr.setSourceRGBA(1, 0.19, 0.19, alpha);
             if (it.points) {
                 if (it.points.length < 2)
@@ -824,6 +830,9 @@ export default class Sketchnote extends Extension {
             this._grabKey('<Control><Shift>z', () => this._undo())];
         if (this._settings.draw)
             ui.keys.push(this._grabKey(this._settings.draw, () => this._setDrawMode(!this._drawMode)));
+        ui.focusId = global.display.connect('notify::focus-window', () => {
+            this._ui?.ink.clearFinished();
+        });
         this._indicator.setRecording(true);
         this._ui = ui;
         this._setDrawMode(Boolean(this._settings.start_in_draw_mode));
@@ -892,6 +901,8 @@ export default class Sketchnote extends Extension {
         for (const id of [ui.clock, ui.poll, ui.meter, ui.micCheck])
             if (id)
                 GLib.source_remove(id);
+        if (ui.focusId)
+            global.display.disconnect(ui.focusId);
         ui.keys.forEach(k => this._ungrabKey(k));
         ui.glows.forEach(g => g.destroy());
         ui.ink.destroy();
@@ -919,6 +930,7 @@ export default class Sketchnote extends Extension {
         }
         if (down && !this._wasDown && !this._drawMode && !shift && !this._stroke &&
             !inside(this._ui.pill.actor, x, y) && !inside(Main.panel, x, y)) {
+            this._ui.ink.clearFinished();
             const e = this._addEvent({type: 'click', x, y, frame: null});
             this._snap(this._session, CLICK_SNAP_MS, rel => {
                 e.frame = rel;
