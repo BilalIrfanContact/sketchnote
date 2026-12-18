@@ -1,13 +1,15 @@
-// Sketchnote: talk, hold Shift to draw, click to mark — snapshots taken at each mark.
+// Sketchnote: talk, draw on screen, click to mark — snapshots taken at each mark.
 //
-// Alt+Shift+S starts a capture (or finishes the running one). Screen snapshots are taken
-// directly inside GNOME Shell with Shell.Screenshot (no portal prompt and no screen video
-// recording overhead). The microphone and everything after Finish live in the Rust service
-// (org.sketchnote.Service) on the session bus.
+// Start/finish with the configured start shortcut (default Alt+Shift+S). Screen snapshots
+// are taken directly inside GNOME Shell with Shell.Screenshot (no portal prompt and no
+// screen video recording overhead). The microphone and everything after Finish live in
+// the Rust service (org.sketchnote.Service) on the session bus.
 //
-// While capturing:  hold Shift + drag  = red stroke (fades on screen, kept in output)
-//                   Shift + click      = pin (numbered in the notes)
-//                   plain click        = logged as a click event
+// While capturing:  Draw mode (default on, toggle with Alt+D or the pill's Draw button):
+//                     drag = red stroke, tap/click = numbered pin (one-handed on touchpads)
+//                   Interact mode (Draw off):
+//                     plain click = passes through to apps and logs a click event
+//                     hold Shift + drag/click = draw stroke / drop pin
 //                   Ctrl+Z = undo last stroke/pin,  Esc = cancel
 //
 // When a capture is ready its notes go on the clipboard, and the next Ctrl+V pastes the
@@ -230,7 +232,7 @@ class Ink {
 // Undo / Cancel / Finish. After one: a status line (Saving… / Transcribing… / Ready)
 // with no buttons.
 class Pill {
-    constructor({onUndo, onCancel, onFinish} = {}) {
+    constructor({onDraw, onUndo, onCancel, onFinish} = {}) {
         this.actor = new St.BoxLayout({style_class: 'sketchnote-pill', reactive: true});
         this._dot = new St.Widget({style_class: 'sketchnote-dot', y_align: Clutter.ActorAlign.CENTER});
         this.actor.add_child(this._dot);
@@ -251,6 +253,7 @@ class Pill {
         this._sep = new St.Widget({style_class: 'sketchnote-sep'});
         this.actor.add_child(this._sep);
 
+        this.draw = this._button('Draw', onDraw);
         this.undo = this._button('Undo', onUndo);
         this._cancel = this._button('Cancel', onCancel);
         this._finish = this._button('Finish', onFinish, 'sketchnote-finish');
@@ -287,9 +290,16 @@ class Pill {
     // Status-only pill: no separator, no buttons.
     showStatus(state, text) {
         this._sep.visible = false;
-        for (const b of [this.undo, this._cancel, this._finish])
+        for (const b of [this.draw, this.undo, this._cancel, this._finish])
             b.visible = false;
         this.setState(state, text);
+    }
+
+    setDrawMode(on) {
+        if (on)
+            this.draw.add_style_class_name('sketchnote-draw-active');
+        else
+            this.draw.remove_style_class_name('sketchnote-draw-active');
     }
 
     // `level` 0..1; jumps up at once, falls back smoothly so speech doesn't flicker.
@@ -320,6 +330,7 @@ export default class Sketchnote extends Extension {
         this._stopping = Promise.resolve();     // the previous session's teardown
         this._ui = null;
         this._stroke = null;
+        this._drawMode = false;
         this._keys = new Map();     // action id -> handler
         this._indicator = new Indicator(() => this._toggle());
         Main.panel.addToStatusArea(this.uuid, this._indicator);
@@ -778,13 +789,18 @@ export default class Sketchnote extends Extension {
         const ui = {glows: []};
         ui.ink = new Ink();
         Main.uiGroup.add_child(ui.ink.actor);
-        // Takes input only while Shift is held, so normal clicks reach apps.
-        ui.catcher = new St.Widget({reactive: false, x: 0, y: 0,
-            width: global.stage.width, height: global.stage.height});
+        // Sits below panelBox and the pill so top-bar and pill clicks work natively in
+        // Draw mode, while clicks over apps hit the catcher with a crosshair cursor.
+        ui.catcher = new St.Widget({
+            reactive: false, x: 0, y: 0,
+            width: global.stage.width, height: global.stage.height,
+            cursor_type: Clutter.CursorType.CROSSHAIR,
+        });
         ui.catcher.connect('event', (_a, event) => this._onDrawEvent(event));
-        Main.uiGroup.add_child(ui.catcher);
+        Main.uiGroup.insert_child_below(ui.catcher, Main.layoutManager.panelBox);
 
         ui.pill = new Pill({
+            onDraw: () => this._setDrawMode(!this._drawMode),
             onUndo: () => this._undo(),
             onCancel: () => this._cancel(),
             onFinish: () => this._finish(),
@@ -806,8 +822,22 @@ export default class Sketchnote extends Extension {
             this._grabKey('<Shift>Escape', () => this._cancel()),
             this._grabKey('<Control>z', () => this._undo()),
             this._grabKey('<Control><Shift>z', () => this._undo())];
+        if (this._settings.draw)
+            ui.keys.push(this._grabKey(this._settings.draw, () => this._setDrawMode(!this._drawMode)));
         this._indicator.setRecording(true);
         this._ui = ui;
+        this._setDrawMode(Boolean(this._settings.start_in_draw_mode));
+    }
+
+    _setDrawMode(on) {
+        this._drawMode = on;
+        if (!this._ui)
+            return;
+        this._ui.pill.setDrawMode(on);
+        // In Draw mode the catcher stays reactive without a modal stage grab, so the pill,
+        // top bar, and Alt+Tab all keep working while clicks/drags over apps draw directly.
+        if (!this._grab)
+            this._ui.catcher.reactive = on;
     }
 
     // GNOME's recorder is running: red dot, timer, and the red glow around each monitor.
@@ -857,6 +887,7 @@ export default class Sketchnote extends Extension {
             return;
         this._ui = null;
         this._stroke = null;
+        this._drawMode = false;
         this._releaseGrab();
         for (const id of [ui.clock, ui.poll, ui.meter, ui.micCheck])
             if (id)
@@ -871,22 +902,22 @@ export default class Sketchnote extends Extension {
 
     // --- input ---------------------------------------------------------------
 
-    // Switches the catcher on/off while Shift is held and logs plain clicks anywhere.
-    // A stage grab routes the pointer to the catcher immediately; just flipping `reactive`
-    // would only take effect after the next repaint, and a quick Shift+click would miss.
-    // The grab also holds keys, so text typed with Shift doesn't reach apps meanwhile.
+    // Manages temporary stage grabs (holding Shift in Interact mode, or completing an
+    // active stroke) and logs plain clicks in Interact mode.
     _poll() {
         const [x, y, mods] = global.get_pointer();
         const down = (mods & Clutter.ModifierType.BUTTON1_MASK) !== 0;
         const shift = (mods & Clutter.ModifierType.SHIFT_MASK) !== 0;
-        const draw = shift || this._stroke !== null;
-        if (draw && !this._grab) {
+        // Stage grab only while holding Shift in Interact mode or mid-stroke (so a drag
+        // that crosses onto the pill still receives BUTTON_RELEASE cleanly).
+        const wantGrab = this._stroke !== null || (!this._drawMode && shift);
+        if (wantGrab && !this._grab) {
             this._ui.catcher.reactive = true;
             this._grab = global.stage.grab(this._ui.catcher);
-        } else if (!draw && this._grab) {
+        } else if (!wantGrab && this._grab) {
             this._releaseGrab();
         }
-        if (down && !this._wasDown && !shift && !this._stroke &&
+        if (down && !this._wasDown && !this._drawMode && !shift && !this._stroke &&
             !inside(this._ui.pill.actor, x, y) && !inside(Main.panel, x, y)) {
             const e = this._addEvent({type: 'click', x, y, frame: null});
             this._snap(this._session, CLICK_SNAP_MS, rel => {
@@ -950,7 +981,7 @@ export default class Sketchnote extends Extension {
         this._grab?.dismiss();
         this._grab = null;
         if (this._ui)
-            this._ui.catcher.reactive = false;
+            this._ui.catcher.reactive = this._drawMode;
     }
 
     _addEvent(event, wx = event.x, wy = event.y) {
