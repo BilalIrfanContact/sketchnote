@@ -3,7 +3,7 @@
 #
 #     curl -fsSL https://get.sketchnote.workers.dev/install | bash
 #
-# Needs GNOME 50 on x86_64 with AVX2, FMA and F16C, plus ffmpeg and pw-record. Puts the
+# Needs GNOME 50 on x86_64 with AVX2, FMA and F16C, plus pw-record. Puts the
 # binary in ~/.local/bin and the extension in ~/.local/share/gnome-shell/extensions, and
 # writes the D-Bus file that starts the service on demand. Safe to re-run. It doesn't ask
 # anything (its stdin is the script itself); `sketchnote setup` does that afterwards.
@@ -43,8 +43,6 @@ for flag in avx2 fma f16c; do
 done
 ((${#missing_flags[@]} == 0)) ||
     problems+=("This CPU lacks ${missing_flags[*]}, which Sketchnote's speech model needs (most CPUs since about 2015 have them).")
-command -v ffmpeg >/dev/null ||
-    problems+=("ffmpeg is missing. Install it with: $(install_cmd ffmpeg ffmpeg-free ffmpeg)")
 command -v pw-record >/dev/null ||
     problems+=("pw-record (PipeWire's recorder) is missing. Install it with: $(install_cmd pipewire-bin pipewire-utils pipewire)")
 if ((${#problems[@]})); then
