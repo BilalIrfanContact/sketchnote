@@ -1,9 +1,9 @@
-// Sketchnote: record the screen while you talk, hold Shift to draw, click to mark.
+// Sketchnote: talk, hold Shift to draw, click to mark — snapshots taken at each mark.
 //
-// Alt+Shift+S starts a capture (or finishes the running one). The screen is recorded
-// with GNOME Shell's own Screencast service (no portal prompt; only the Shell may call
-// it, which is why recording lives here). The microphone and everything after Finish
-// live in the Rust service (org.sketchnote.Service) on the session bus.
+// Alt+Shift+S starts a capture (or finishes the running one). Screen snapshots are taken
+// directly inside GNOME Shell with Shell.Screenshot (no portal prompt and no screen video
+// recording overhead). The microphone and everything after Finish live in the Rust service
+// (org.sketchnote.Service) on the session bus.
 //
 // While capturing:  hold Shift + drag  = red stroke (fades on screen, kept in output)
 //                   Shift + click      = pin (numbered in the notes)
@@ -61,8 +61,6 @@ async function call(dest, path, iface, method, params = null, replyType = null) 
 
 const service = (method, params, replyType) => call('org.sketchnote.Service',
     '/org/sketchnote/Service', 'org.sketchnote.Service', method, params, replyType);
-const screencast = (method, params, replyType) => call('org.gnome.Shell.Screencast',
-    '/org/gnome/Shell/Screencast', 'org.gnome.Shell.Screencast', method, params, replyType);
 
 // A notification that stays in the message tray until dismissed. `actions` are
 // [label, callback] pairs, shown as buttons.
@@ -563,33 +561,30 @@ export default class Sketchnote extends Extension {
 
     // --- capture lifecycle --------------------------------------------------
 
-    // Always records the whole screen (every monitor); the contact sheet crops to the marks.
+    // Takes full-stage snapshots at each mark; the contact sheet crops to the marks.
     _start() {
         const focus = windowInfo(global.display.focus_window);
         this._hideStatus();
         this._showUi();
         const s = {
-            t0: now(), focus, events: [], video: null, videoT0: 0,
+            t0: now(), focus, events: [],
+            area: [0, 0, global.stage.width, global.stage.height],
             dir: null, cancelled: false, shotSeq: 0, shots: [], timers: new Set(),
         };
-        s.area = [0, 0, global.stage.width, global.stage.height];
         this._session = s;
         this._lastInk = [];
         s.ready = this._record(s);
     }
 
-    // The service and GNOME's screencast each handle one recording at a time, so a new
-    // session waits until the previous one (possibly still starting up) has fully stopped.
+    // The service handles one mic recording at a time, so a new session waits until
+    // the previous one has finished tearing down.
     async _record(s) {
         try {
             await this._stopping;
+            if (s.cancelled)
+                return;
             const [dir] = await service('Start', null, '(s)');
             s.dir = dir;
-            const [ok, used] = await this._screencast(GLib.build_filenamev([dir, 'screencast']));
-            if (!ok)
-                throw new Error("GNOME wouldn't start the screen recording. Try again; if it keeps failing, log out and back in.");
-            s.video = used;
-            s.videoT0 = now();
             if (s === this._session)
                 this._showRecording();
         } catch (e) {
@@ -598,28 +593,6 @@ export default class Sketchnote extends Extension {
             if (s === this._session)
                 this._cancel();
         }
-    }
-
-    // GNOME's recorder service can crash while setting up a pipeline; it then blocklists
-    // that pipeline, so (like GNOME's own screenshot UI) retry a couple of times.
-    async _screencast(template) {
-        const opts = {'draw-cursor': GLib.Variant.new_boolean(true)};
-        for (let attempt = 0; ; attempt++) {
-            try {
-                return await screencast('Screencast',
-                    new GLib.Variant('(sa{sv})', [template, opts]), '(bs)');
-            } catch (e) {
-                if (attempt >= 2 || !e.matches?.(Gio.DBusError, Gio.DBusError.NO_REPLY))
-                    throw e;
-                console.log('sketchnote: screencast service crashed during startup, retrying');
-            }
-        }
-    }
-
-    async _stopRecording(s) {
-        await s.ready;
-        if (s.video)
-            await screencast('StopScreencast', null, '(b)').catch(logError);
     }
 
     // Captures one full-stage PNG into `s.dir/shots/` and returns its relative path, or null.
@@ -688,13 +661,12 @@ export default class Sketchnote extends Extension {
     }
 
     async _save(s, end) {
-        await this._stopRecording(s);
-        if (!s.video) {     // recording never started (already reported)
+        await s.ready;
+        if (!s.dir) {     // recording never started (already reported)
             if (this._owner === s) {
                 this._owner = null;
                 this._hideStatus();
             }
-            await service('Cancel').catch(logError);
             return;
         }
         await Promise.allSettled(s.shots);
@@ -702,8 +674,7 @@ export default class Sketchnote extends Extension {
         if (s.events.length === 0 || s.events.some(e => !e.frame))
             finalFrame = await this._takeShot(s);
         const capture = {
-            t0: s.t0, end, video_t0: s.videoT0, video: s.video,
-            area: s.area, pill: s.pill, window: s.focus,
+            t0: s.t0, end, area: s.area, pill: s.pill, window: s.focus,
             final_frame: finalFrame, events: s.events,
         };
         try {
@@ -728,9 +699,10 @@ export default class Sketchnote extends Extension {
             t.cancel();
         }
         s.timers.clear();
-        this._stopping = this._stopRecording(s)
+        this._stopping = s.ready
             .then(() => Promise.allSettled(s.shots))
-            .then(() => service('Cancel')).catch(logError);
+            .then(() => s.dir && service('Cancel'))
+            .catch(logError);
         return this._stopping;
     }
 
@@ -754,7 +726,7 @@ export default class Sketchnote extends Extension {
         ui.pill.undo.reactive = false;
         ui.pill.setState('starting', 'Starting…');
         ui.clock = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-            if (this._session?.video)
+            if (this._session?.dir)
                 ui.pill.setTime((now() - this._session.t0) / 1e6);
             return GLib.SOURCE_CONTINUE;
         });
