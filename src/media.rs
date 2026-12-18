@@ -1,11 +1,10 @@
-//! External tools: ffmpeg for video, pw-record for the mic.
+//! External tools and clocks: pw-record for the mic.
 
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Command};
 use std::time::Duration;
 
-use anyhow::{Context, Result, bail};
-use image::RgbaImage;
+use anyhow::{Context, Result};
 
 use crate::fix::Fix;
 
@@ -17,7 +16,7 @@ pub fn monotonic_us() -> f64 {
 }
 
 /// Lowers this thread's priority. Threads and processes it starts inherit it, so heavy
-/// work (encoding, transcription) can't starve GNOME Shell and make the desktop lag.
+/// work (transcription, image resizing) can't starve GNOME Shell and make the desktop lag.
 pub fn be_nice() {
     unsafe { libc::setpriority(libc::PRIO_PROCESS, libc::gettid() as libc::id_t, 10) };
 }
@@ -107,86 +106,9 @@ impl Mic {
     }
 }
 
-fn run(cmd: &mut Command) -> Result<Vec<u8>> {
-    let out = match cmd.stderr(Stdio::piped()).output() {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let program = cmd.get_program().to_string_lossy();
-            Err(Fix(format!("{program} isn't installed. Install ffmpeg with your package manager, then retry.")))?
-        }
-        out => out.with_context(|| format!("running {cmd:?}"))?,
-    };
-    if !out.status.success() {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        // ffmpeg reports a full disk only in its output; make it an error `fix` recognizes.
-        if stderr.contains("No space left on device") {
-            Err(std::io::Error::from(std::io::ErrorKind::StorageFull)).with_context(|| format!("{cmd:?}: {stderr}"))?;
-        }
-        bail!("{cmd:?} failed: {}", stderr.trim());
-    }
-    Ok(out.stdout)
-}
-
-fn ffmpeg() -> Command {
-    let mut cmd = Command::new("ffmpeg");
-    cmd.args(["-hide_banner", "-loglevel", "error"]);
-    cmd
-}
-
-/// Re-encodes GNOME's screencast to 30 fps H.264 and deletes the original.
-pub fn convert_video(src: &Path, dst: &Path) -> Result<()> {
-    run(ffmpeg()
-        .arg("-y")
-        .arg("-i")
-        .arg(src)
-        .args([
-            "-vf",
-            "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "23",
-            "-pix_fmt",
-            "yuv420p",
-            "-an",
-        ])
-        .arg(dst))?;
-    std::fs::remove_file(src)?;
-    Ok(())
-}
-
-pub fn probe_size(video: &Path) -> Result<(u32, u32)> {
-    let out = run(Command::new("ffprobe")
-        .args(["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0"])
-        .arg(video))?;
-    let out = String::from_utf8(out)?;
-    let (w, h) = out.trim().split_once(',').context("ffprobe output")?;
-    Ok((w.parse()?, h.parse()?))
-}
-
-/// The frame at `t` seconds, or the last frame if `t` is past the end.
-pub fn grab_frame(video: &Path, t: f64) -> Result<RgbaImage> {
-    let grab = |seek: &[&str]| {
-        run(ffmpeg().args(seek).arg("-i").arg(video).args(["-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"]))
-    };
-    let mut png = grab(&["-ss", &format!("{:.3}", t.max(0.0))])?;
-    if png.is_empty() {
-        png = grab(&["-sseof", "-0.1"])?;
-    }
-    Ok(image::load_from_memory(&png)?.to_rgba8())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_tool_running_out_of_disk_is_explained_as_a_full_disk() {
-        let e =
-            run(Command::new("sh").args(["-c", "echo 'out.mp4: No space left on device' >&2; exit 1"])).unwrap_err();
-        assert_eq!(crate::fix::known(&e).as_deref(), Some("The disk is full. Free some space, then retry."));
-    }
 
     #[test]
     fn only_near_digital_silence_counts_as_silent() {

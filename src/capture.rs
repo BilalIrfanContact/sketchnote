@@ -1,7 +1,7 @@
 //! Data the GNOME Shell extension sends on Finish, and what we derive from it.
 //!
 //! All times are seconds since the hotkey press (capture t0), except the raw
-//! `t0` / `end` / `video_t0` stamps, which are microseconds on the monotonic clock.
+//! `t0` / `end` stamps, which are microseconds on the monotonic clock.
 //! All coordinates are GNOME stage coordinates (logical pixels).
 
 use serde::{Deserialize, Serialize};
@@ -13,16 +13,16 @@ pub type Rect = [f64; 4];
 pub struct Capture {
     pub t0: f64,
     pub end: f64,
-    pub video_t0: f64,
-    /// Raw screencast file written by GNOME Shell.
-    pub video: String,
-    /// Recorded region in stage coordinates: the whole stage, all monitors.
+    /// Captured stage region in logical coordinates: the whole stage, all monitors.
     pub area: Rect,
     /// Where Sketchnote's pill sat during the capture, to keep it out of keyframes.
     #[serde(default)]
     pub pill: Option<Rect>,
     /// Focused window when the capture started.
     pub window: Option<Window>,
+    /// Fallback snapshot taken on Finish (used when there are no marks or a mark's shot is missing).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub final_frame: Option<String>,
     pub events: Vec<Event>,
 }
 
@@ -61,6 +61,9 @@ pub struct Event {
     pub y: Option<f64>,
     #[serde(default)]
     pub window: Option<Window>,
+    /// Relative path inside the bundle dir to the PNG snapshot taken for this event.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<String>,
 }
 
 impl Event {

@@ -34,6 +34,7 @@ pub fn make_notes(events: &[Event], words: &[Word], duration: f64) -> Notes {
             x: None,
             y: None,
             window: None,
+            frame: None,
         });
     }
     let span = |i: usize| {
@@ -168,7 +169,17 @@ mod tests {
     }
 
     fn event(kind: Kind, t: f64) -> Event {
-        Event { t, kind, t_end: None, frame_t: None, points: vec![], x: Some(1.0), y: Some(1.0), window: None }
+        Event {
+            t,
+            kind,
+            t_end: None,
+            frame_t: None,
+            points: vec![],
+            x: Some(1.0),
+            y: Some(1.0),
+            window: None,
+            frame: None,
+        }
     }
 
     /// Words one per 0.5 s from `t`, the last carrying the punctuation.

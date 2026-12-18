@@ -282,6 +282,7 @@ mod tests {
             x: Some(50.0),
             y: Some(50.0),
             window: Some(window),
+            frame: None,
         };
         let map = Mapper::new(area, (1920, 1080));
         // Min size 640x400 centred on the click, clamped to the window and kept clear of
@@ -302,6 +303,7 @@ mod tests {
             x: Some(960.0),
             y: Some(y),
             window: None,
+            frame: None,
         };
         let map = Mapper::new(area, (1920, 1080));
         // A pin under the pill: the crop would reach y = 0, now starts at the pill's bottom.
@@ -325,6 +327,7 @@ mod tests {
             x: None,
             y: None,
             window: None,
+            frame: None,
         };
         // An underline ending 60 px from the right edge: the crop stops short of the glow.
         assert_eq!(crop_box(&mark(line(1300.0, 1860.0)), area, None, &map, (1920, 1080)).2, 1892);
