@@ -42,12 +42,24 @@ The installer checks every requirement up front and names anything missing. It p
 | Key | Action |
 |---|---|
 | **Alt+Shift+S** | Start a capture, or finish the running one (the pencil icon in the top bar does the same) |
-| **Shift + drag** | Draw. Strokes fade on screen after about 1.5 s but are kept in the output |
-| **Shift + click** | Drop a numbered pin |
-| Click | Logged as a click, shown as a blue ring in the output |
+| **Draw mode** (on by default) | Drag to draw, tap/click to drop a numbered pin — one-handed on a laptop touchpad. Finished marks dim to a faint trail until you finish or switch views |
+| **Alt+D** (or pill **Draw**) | Toggle between Draw mode and Interact mode while capturing |
+| **Interact mode** (Draw off) | Plain clicks reach apps and are logged as blue rings; hold **Shift** + drag/click to draw or drop a pin |
 | **Ctrl+Z** · **Esc** | Undo the last stroke or pin · cancel and discard the capture |
 | **Ctrl+V** | Right after a capture is ready: paste its notes and contact sheet together |
 | **Alt+Shift+V** | Paste the latest capture again, any time |
+
+Shortcuts and the starting draw mode are configurable in `~/.config/sketchnote/config.toml` and reload live without logging out:
+
+```toml
+[shortcuts]
+start = "Alt+Shift+S"   # or e.g. "Super+Shift+S", "F9"
+paste = "Alt+Shift+V"
+draw = "Alt+D"
+
+[capture]
+start_in_draw_mode = true
+```
 
 A pill at the top of the screen shows the state: **Recording** with a timer and mic level, then **Transcribing…**, then **Ready · Ctrl+V to paste**. If a build fails, a notification explains why in plain words and offers **Retry**; the recordings are kept, so nothing is lost.
 
@@ -55,7 +67,7 @@ A pill at the top of the screen shows the state: **Recording** with a timer and 
 <summary>Pill states in detail</summary>
 
 - **Starting…** (grey dot): waiting for the mic to start (normally a fraction of a second).
-- **Recording** (red dot): timer, a mic level bar on a fixed −60 to 0 dBFS scale, a red glow around the screen and a stop icon in the top bar. The pill has Undo, Cancel and Finish buttons.
+- **Recording** (red dot): timer, a mic level bar on a fixed −60 to 0 dBFS scale, a red glow around the screen and a stop icon in the top bar. The pill has Draw, Undo, Cancel and Finish buttons.
 - **Mic is silent** (amber): the mic has recorded only digital silence for 3 seconds, so it's muted, or the wrong or a disconnected input. It clears as soon as sound comes in.
 - **Saving…** then **Transcribing…** (amber): about 10 s for 20 s of speech with the local model.
 - **Ready · Ctrl+V to paste** (green): the notes are on the clipboard. The pill hides after a few seconds.
@@ -183,13 +195,13 @@ A few problems that were more interesting than they look:
 
 These are the simplest options, picked deliberately.
 
-- **Hotkeys** are constants at the top of `extension.js`. There's no settings UI.
+- **Hotkeys** live in `[shortcuts]` in `~/.config/sketchnote/config.toml` (accepting either `"Alt+Shift+S"` or `"<Alt><Shift>s"`, empty string to disable) and reload live when the file changes. There's no settings UI.
 - **Whole screen only.** A capture records all monitors as one image, so you can switch apps freely. There's no area or window mode; the contact sheet already crops each keyframe around your marks.
 - **Marks.** Every stroke and pin is a numbered mark. A click is numbered only if something you said lands on it; otherwise it's an unnumbered `[clicked]` line with no keyframe, unless the capture has only clicks and none were spoken about. Words before the first mark go to #1. Without punctuation, words are split at marks by time. With no marks at all, the whole capture becomes one note on the last frame.
 - **Tags.** Clicks are tagged `[clicked]` and pins `[pin]`. `summary.md` has no header, because the image is pasted alongside it; the target app and window are in `sketchnote.json`.
 - **Pins** are red dots that fade like strokes. They show no number while recording, because numbers are only final once the notes are built.
 - **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on the pill or top bar aren't logged.
-- **Timing.** Strokes stay 0.5 s, then fade over 1 s. Snapshots are taken as a stroke or pin begins (before any live ink is painted) and 0.1 s after a plain click so menus can open. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
+- **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you switch windows or click in Interact mode). Snapshots are taken as a stroke or pin begins (before any live ink is painted) and 0.1 s after a plain click so menus can open. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
 - **Paste.** The two pastes are 0.4 s apart. Alt+Shift+V waits until Alt and Shift are released, otherwise the app would see Ctrl+Alt+Shift+V.
 - **Esc and Ctrl+Z** are grabbed globally, but only while a capture runs.
 
@@ -198,7 +210,7 @@ These are the simplest options, picked deliberately.
 <details>
 <summary>Known limitations</summary>
 
-- **Shift is reserved while capturing.** While it's held, clicks, drags and keys go to Sketchnote, so you can't Shift+click to select or type capital letters mid-capture. Shift was chosen over Space because laptops switch the touchpad off while a non-modifier key is held.
+- **Shift is reserved while in Interact mode.** While Draw mode is off and Shift is held, clicks, drags and keys go to Sketchnote so Shift+drag draws cleanly on a touchpad. Use Draw mode (default on) when you don't want to hold Shift.
 - **Snapshots include Sketchnote's own UI.** GNOME's stage screenshot captures Shell actors, so raw snapshots include the pill and edge glow (though not the stroke being started). Keyframe crops avoid the pill and the glow where they can, and marks are drawn crisply on top.
 - **The pill sits on the primary monitor.**
 - **Clicks are polled every 10 ms**, so a press shorter than that could be missed.
