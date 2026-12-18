@@ -41,7 +41,7 @@ SPEECH = sys.argv[1]                # ~30 s WAV of someone talking
 DISPLAY = 'sketchnote-e2e'
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
-KEY = {'shift': 0xffe1, 'alt': 0xffe9, 'ctrl': 0xffe3, 's': 0x73, 'z': 0x7a, 'esc': 0xff1b,
+KEY = {'shift': 0xffe1, 'alt': 0xffe9, 'ctrl': 0xffe3, 'd': 0x64, 's': 0x73, 'z': 0x7a, 'esc': 0xff1b,
        'v': 0x76, 'c': 0x63}
 BTN_LEFT = 0x110
 
@@ -131,15 +131,16 @@ class Input:
         self.button(True)
         self.button(False)
 
-    def drag(self, points, release_shift=True):
-        self.key('shift', True)
-        time.sleep(0.05)
+    def drag(self, points, shift=True, release_shift=True):
+        if shift:
+            self.key('shift', True)
+            time.sleep(0.05)
         self.move(*points[0])
         self.button(True)
         for p in points[1:]:
             self.move(*p)
         self.button(False)
-        if release_shift:
+        if shift and release_shift:
             self.key('shift', False)
 
 
@@ -196,22 +197,23 @@ def main():
         time.sleep(1)
 
         before = latest_bundles()
-        # --- capture 1: hotkey, strokes, clicks, pin, undo, hotkey ---------------
+        # --- capture 1: Draw mode (no Shift), Alt+D to Interact, clicks, Shift+pin/drag, undo ---
         inp.move(960, 540)
         inp.combo('alt', 'shift', 's')
         t0 = time.time() + 0.5
         at(t0, 0)
         procs.append(subprocess.Popen(['pw-play', '--target', 'sketchnote-e2e-sink', SPEECH]))
         at(t0, 4.0)
-        inp.drag(ellipse(700, 400, 160, 40))
+        inp.drag(ellipse(700, 400, 160, 40), shift=False)    # one-handed Draw mode
         at(t0, 10.2)
-        inp.drag(ellipse(900, 600, 300, 150, 60))
+        inp.drag(ellipse(900, 600, 300, 150, 60), shift=False)
+        inp.combo('alt', 'd')                                # switch to Interact mode for clicks
         at(t0, 11.5)
         inp.click(820, 520)
         at(t0, 14.4)
         inp.click(860, 560)
         at(t0, 21.6)
-        inp.drag([(1100, 450), (1101, 451)])                 # Shift+click = pin
+        inp.drag([(1100, 450), (1101, 451)])                 # Shift+click = pin in Interact mode
         at(t0, 25.7)
         inp.drag(line(600, 700, 900, 705))
         at(t0, 27.5)
@@ -224,10 +226,10 @@ def main():
         print('capture 1 finished')
         time.sleep(3)
 
-        # --- capture 2: draw, click Finish ------------------------------------------
+        # --- capture 2: one-handed Draw mode, click Finish on the pill --------------
         inp.combo('alt', 'shift', 's')
         time.sleep(2.5)
-        inp.drag(ellipse(900, 500, 120, 50))
+        inp.drag(ellipse(900, 500, 120, 50), shift=False)
         time.sleep(2.5)
         inp.screenshot('/tmp/sketchnote-e2e/pill-actions.png')
         fx, fy = finish_button('/tmp/sketchnote-e2e/pill-actions.png')
@@ -235,14 +237,14 @@ def main():
         print('capture 2 finished')
         time.sleep(2)
 
-        # --- capture 3: cancel while the recording is still starting, start again ---
+        # --- capture 3: cancel while starting, start again, draw one-handed ---------
         inp.combo('alt', 'shift', 's')
         time.sleep(0.2)
         inp.combo('shift', 'esc')                            # Esc works with Shift held too
         time.sleep(0.2)
         inp.combo('alt', 'shift', 's')
         time.sleep(2.5)
-        inp.drag(ellipse(900, 500, 120, 50))
+        inp.drag(ellipse(900, 500, 120, 50), shift=False)
         time.sleep(1.5)
         inp.combo('alt', 'shift', 's')
         print('capture 3 finished')
