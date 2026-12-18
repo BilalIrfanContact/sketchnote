@@ -1,6 +1,8 @@
 //! Local speech-to-text with word timestamps (whisper.cpp through whisper-rs).
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result, ensure};
 use whisper_rs::{
@@ -14,6 +16,64 @@ use crate::fix::Fix;
 /// Silero voice detector; cuts silent stretches so Whisper doesn't hallucinate in them.
 const VAD_MODEL: &str = "ggml-silero-v5.1.2.bin";
 const VAD_URL: &str = "https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin";
+
+/// How long a loaded local Whisper model stays warm in RAM after its last capture.
+pub const MODEL_IDLE_TTL: Duration = Duration::from_secs(10 * 60);
+
+/// Holds at most one loaded model in RAM and drops it once it sits unused for `MODEL_IDLE_TTL`.
+struct ModelCache<T> {
+    inner: Mutex<Option<Cached<T>>>,
+}
+
+struct Cached<T> {
+    name: String,
+    value: T,
+    last_used: Instant,
+}
+
+impl<T> ModelCache<T> {
+    const fn new() -> Self {
+        Self { inner: Mutex::new(None) }
+    }
+
+    /// Runs `use_model` with the cached model for `name`, loading it on a miss or model change.
+    /// Drops any previous model before loading a new one so two models aren't in RAM at once.
+    fn with_model<R>(
+        &self,
+        name: &str,
+        now: impl Fn() -> Instant,
+        load: impl FnOnce() -> Result<T>,
+        use_model: impl FnOnce(&T) -> Result<R>,
+    ) -> Result<R> {
+        let mut guard = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+        if guard.as_ref().is_none_or(|c| c.name != name) {
+            *guard = None;
+            let value = load()?;
+            *guard = Some(Cached { name: name.into(), value, last_used: now() });
+        }
+        let cached = guard.as_mut().unwrap();
+        let result = use_model(&cached.value);
+        cached.last_used = now();
+        result
+    }
+
+    /// Drops the cached model if it hasn't been used for `ttl`. Skips quietly while in use.
+    fn evict_if_idle(&self, now: Instant, ttl: Duration) -> bool {
+        let Ok(mut guard) = self.inner.try_lock() else { return false };
+        if guard.as_ref().is_some_and(|c| now.saturating_duration_since(c.last_used) >= ttl) {
+            *guard = None;
+            return true;
+        }
+        false
+    }
+}
+
+static MODEL_CACHE: ModelCache<WhisperContext> = ModelCache::new();
+
+/// Unloads the cached local Whisper model if it has been idle for `MODEL_IDLE_TTL`.
+pub fn evict_idle_model() -> bool {
+    MODEL_CACHE.evict_if_idle(Instant::now(), MODEL_IDLE_TTL)
+}
 
 /// Shown to Whisper as earlier speech: it copies its casing and punctuation.
 pub const PROMPT: &str = "Okay, so here's the bug. This button should open the settings page.";
@@ -152,53 +212,58 @@ pub fn words(wav: &Path, model: &Model) -> Result<Vec<Word>> {
     }
     let model_file = model.file();
     whisper_rs::install_logging_hooks(); // keep whisper.cpp's chatter out of the journal
-    // DTW timestamps: much closer to when each word was actually said than whisper's own.
-    let mut cp = WhisperContextParameters::default();
-    cp.dtw_parameters(DtwParameters {
-        mode: DtwMode::ModelPreset { model_preset: model.preset.clone() },
-        ..DtwParameters::default()
-    });
-    let ctx = WhisperContext::new_with_params(&model_file, cp)
-        .with_context(|| format!("loading {}", model_file.display()))?;
-    let mut state = ctx.create_state()?;
-
-    // Greedy + English: on real captures this was faster than beam search, kept punctuation,
-    // and auto-detect sometimes picked the wrong language and then looped.
-    let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
-    p.set_language(Some("en"));
-    // Whisper copies the style of the prompt: without one, casual speech often comes out
-    // lowercase and unpunctuated, and it mishears more.
-    p.set_initial_prompt(PROMPT);
-    p.set_n_threads((std::thread::available_parallelism().map_or(2, |n| n.get()) / 2).max(1) as i32);
-    // One segment per word gives each word its own timestamps.
-    p.set_token_timestamps(true);
-    p.set_max_len(1);
-    p.set_split_on_word(true);
-    p.set_vad_model_path(Some(vad.to_str().context("VAD model path")?));
-    p.set_vad_params(WhisperVadParams::new());
-    p.enable_vad(true);
-    for quiet in [FullParams::set_print_progress, FullParams::set_print_realtime, FullParams::set_print_timestamps] {
-        quiet(&mut p, false);
-    }
-    state.full(p, &audio)?;
-
+    let load = || {
+        // DTW timestamps: much closer to when each word was actually said than whisper's own.
+        let mut cp = WhisperContextParameters::default();
+        cp.dtw_parameters(DtwParameters {
+            mode: DtwMode::ModelPreset { model_preset: model.preset.clone() },
+            ..DtwParameters::default()
+        });
+        WhisperContext::new_with_params(&model_file, cp).with_context(|| format!("loading {}", model_file.display()))
+    };
     let mut words = vec![];
-    for i in 0..state.full_n_segments() {
-        let seg = state.get_segment(i).context("segment")?;
-        let text = seg.to_str_lossy()?;
-        if text.trim().is_empty() {
-            continue;
+    MODEL_CACHE.with_model(&model.name, Instant::now, load, |ctx| {
+        let mut state = ctx.create_state()?;
+
+        // Greedy + English: on real captures this was faster than beam search, kept punctuation,
+        // and auto-detect sometimes picked the wrong language and then looped.
+        let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+        p.set_language(Some("en"));
+        // Whisper copies the style of the prompt: without one, casual speech often comes out
+        // lowercase and unpunctuated, and it mishears more.
+        p.set_initial_prompt(PROMPT);
+        p.set_n_threads((std::thread::available_parallelism().map_or(2, |n| n.get()) / 2).max(1) as i32);
+        // One segment per word gives each word its own timestamps.
+        p.set_token_timestamps(true);
+        p.set_max_len(1);
+        p.set_split_on_word(true);
+        p.set_vad_model_path(Some(vad.to_str().context("VAD model path")?));
+        p.set_vad_params(WhisperVadParams::new());
+        p.enable_vad(true);
+        for quiet in [FullParams::set_print_progress, FullParams::set_print_realtime, FullParams::set_print_timestamps]
+        {
+            quiet(&mut p, false);
         }
-        // The word starts at its first real (non-special) token's DTW time.
-        let dtw = (0..seg.n_tokens())
-            .filter_map(|t| seg.get_token(t))
-            .find(|t| !t.to_str_lossy().is_ok_and(|s| s.starts_with("[_") || s.starts_with("<|")))
-            .map(|t| t.token_data().t_dtw)
-            .filter(|&t| t >= 0);
-        let secs = |cs: i64| cs as f64 / 100.0; // centiseconds -> s
-        let start = secs(dtw.unwrap_or(seg.start_timestamp()));
-        words.push(Word { word: text.into_owned(), start, end: secs(seg.end_timestamp()).max(start) });
-    }
+        state.full(p, &audio)?;
+
+        for i in 0..state.full_n_segments() {
+            let seg = state.get_segment(i).context("segment")?;
+            let text = seg.to_str_lossy()?;
+            if text.trim().is_empty() {
+                continue;
+            }
+            // The word starts at its first real (non-special) token's DTW time.
+            let dtw = (0..seg.n_tokens())
+                .filter_map(|t| seg.get_token(t))
+                .find(|t| !t.to_str_lossy().is_ok_and(|s| s.starts_with("[_") || s.starts_with("<|")))
+                .map(|t| t.token_data().t_dtw)
+                .filter(|&t| t >= 0);
+            let secs = |cs: i64| cs as f64 / 100.0; // centiseconds -> s
+            let start = secs(dtw.unwrap_or(seg.start_timestamp()));
+            words.push(Word { word: text.into_owned(), start, end: secs(seg.end_timestamp()).max(start) });
+        }
+        Ok(())
+    })?;
     Ok(drop_sound_tags(words))
 }
 
@@ -282,6 +347,71 @@ mod tests {
         let speech = [(3.43, 4.54), (8.07, 9.31)];
         let fitted: Vec<_> = fit_to_speech(words, &speech).into_iter().map(|w| (w.start, w.end)).collect();
         assert_eq!(fitted, [(3.98, 4.54), (8.07, 8.24), (8.24, 8.56), (20.0, 21.0)]);
+    }
+
+    #[test]
+    fn model_cache_reuses_same_model_replaces_on_change_and_evicts_after_idle() {
+        let cache = ModelCache::new();
+        let mut loads = 0;
+        let t0 = Instant::now();
+        let ttl = Duration::from_secs(600);
+
+        let v1 = cache
+            .with_model(
+                "base.en-q8_0",
+                || t0,
+                || {
+                    loads += 1;
+                    Ok(1)
+                },
+                |v| Ok(*v),
+            )
+            .unwrap();
+        let v2 = cache
+            .with_model(
+                "base.en-q8_0",
+                || t0,
+                || {
+                    loads += 1;
+                    Ok(2)
+                },
+                |v| Ok(*v),
+            )
+            .unwrap();
+        assert_eq!((v1, v2, loads), (1, 1, 1));
+
+        // Switching models drops the previous one and loads the new one.
+        let v3 = cache
+            .with_model(
+                "small-q8_0",
+                || t0,
+                || {
+                    loads += 1;
+                    Ok(3)
+                },
+                |v| Ok(*v),
+            )
+            .unwrap();
+        assert_eq!((v3, loads), (3, 2));
+
+        // Still warm before TTL; evicted once idle for TTL.
+        assert!(!cache.evict_if_idle(t0 + Duration::from_secs(599), ttl));
+        assert!(cache.evict_if_idle(t0 + Duration::from_secs(600), ttl));
+        assert!(!cache.evict_if_idle(t0 + Duration::from_secs(601), ttl));
+
+        // Next call after eviction loads fresh.
+        let v4 = cache
+            .with_model(
+                "small-q8_0",
+                || t0 + Duration::from_secs(605),
+                || {
+                    loads += 1;
+                    Ok(4)
+                },
+                |v| Ok(*v),
+            )
+            .unwrap();
+        assert_eq!((v4, loads), (4, 3));
     }
 
     #[test]
