@@ -26,7 +26,7 @@ It's a native GNOME Shell extension with a Rust service behind it. Transcription
 
 ## Install
 
-Requires **GNOME 50** on Wayland, an x86_64 CPU with AVX2, FMA and F16C (most since about 2015), and `ffmpeg` and `pw-record`.
+Requires **GNOME 50** on Wayland, an x86_64 CPU with AVX2, FMA and F16C (most since about 2015), and `pw-record`.
 
 ```sh
 curl -fsSL https://get.sketchnote.workers.dev/install | bash
@@ -54,7 +54,7 @@ A pill at the top of the screen shows the state: **Recording** with a timer and 
 <details>
 <summary>Pill states in detail</summary>
 
-- **Starting…** (grey dot): GNOME's screen recorder isn't running yet. The mic starts within about 0.1 s.
+- **Starting…** (grey dot): waiting for the mic to start (normally a fraction of a second).
 - **Recording** (red dot): timer, a mic level bar on a fixed −60 to 0 dBFS scale, a red glow around the screen and a stop icon in the top bar. The pill has Undo, Cancel and Finish buttons.
 - **Mic is silent** (amber): the mic has recorded only digital silence for 3 seconds, so it's muted, or the wrong or a disconnected input. It clears as soon as sound comes in.
 - **Saving…** then **Transcribing…** (amber): about 10 s for 20 s of speech with the local model.
@@ -84,7 +84,7 @@ Ctrl+V pastes the notes, swaps the clipboard to the contact sheet and pastes aga
 | `contact-sheet.png` | Cropped keyframes in rows of two, in note order, with number badges |
 | `frames/frame-NN.png` | One keyframe per mark, cropped to the activity, annotations burned in |
 | `frames-full/frame-NN.png` | The same keyframes uncropped |
-| `recording.mp4` | Screen recording, H.264, 30 fps |
+| `shots/shot-NNN.png` | Raw screen snapshots taken at each mark |
 | `audio.wav` | Microphone, 16 kHz mono |
 | `sketchnote.json` | Timings, strokes, clicks, pins, target window, word timestamps and marks |
 | `finish.json` | What the extension sent on Finish, so a failed build can be retried |
@@ -137,7 +137,7 @@ When the API falls back to the local model, the pill says "Ready (local model)",
 
 ## Privacy
 
-- A capture records your **whole screen** (every monitor) and your **microphone**, from Alt+Shift+S until you finish or cancel.
+- A capture takes snapshots of your **whole screen** (every monitor) as you mark things and records your **microphone**, from Alt+Shift+S until you finish or cancel.
 - Everything stays local by default. Only what you paste leaves, and only to where you paste it. With an API, the microphone recording goes to that provider under its own data policy.
 - Captures delete themselves once they've sat unchanged for **24 hours**; the service checks at startup and hourly. Cancelling deletes a capture immediately. The retention period is `KEEP_CAPTURES` in `src/service.rs`.
 
@@ -146,7 +146,7 @@ When the API falls back to the local model, the pill says "Ready (local model)",
 ```mermaid
 flowchart LR
     subgraph Shell["GNOME Shell extension (GJS)"]
-        K[Hotkeys, ink, pill] --> S[Screencast]
+        K[Hotkeys, ink, pill] --> S[Snapshots]
         K --> P[One-key paste]
     end
     subgraph Service["sketchnote service (Rust)"]
@@ -158,7 +158,7 @@ flowchart LR
     D --> P
 ```
 
-Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The **extension** lives inside GNOME Shell. It owns the hotkeys, live ink, pins, click logging and the paste, and it records the screen through the Shell's own Screencast service. Only the Shell may call that service, which is why there's no screen-sharing prompt and why this part has to be an extension. The **service** is a Rust binary that D-Bus starts on demand. It records the microphone, transcribes, and builds the bundle.
+Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The **extension** lives inside GNOME Shell. It owns the hotkeys, live ink, pins, click logging and the paste, and it takes screen snapshots through GNOME Shell's own `Shell.Screenshot` API. Only the Shell may call that directly, which is why there's no screen-sharing prompt and why this part has to be an extension. The **service** is a Rust binary that D-Bus starts on demand. It records the microphone, transcribes, and builds the bundle.
 
 A few problems that were more interesting than they look:
 
@@ -174,7 +174,7 @@ A few problems that were more interesting than they look:
 | `src/service.rs` | D-Bus service: mic recording, capture lifecycle, retention |
 | `src/notes.rs` | Events into marks, speech assigned to marks, `summary.md` |
 | `src/transcribe.rs` · `src/api.rs` | whisper.cpp with DTW word timestamps and voice-activity re-timing · the API client |
-| `src/bundle.rs` · `src/media.rs` · `src/draw.rs` | Bundle assembly, ffmpeg video and frames, keyframes, crops, contact sheet |
+| `src/bundle.rs` · `src/media.rs` · `src/draw.rs` | Bundle assembly, mic recording, keyframes, crops, contact sheet |
 | `src/setup.rs` · `src/update.rs` | First-run setup · self-update |
 | `site/` | The landing page, hosted on Cloudflare (`npx wrangler deploy`) |
 
@@ -189,7 +189,7 @@ These are the simplest options, picked deliberately.
 - **Tags.** Clicks are tagged `[clicked]` and pins `[pin]`. `summary.md` has no header, because the image is pasted alongside it; the target app and window are in `sketchnote.json`.
 - **Pins** are red dots that fade like strokes. They show no number while recording, because numbers are only final once the notes are built.
 - **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on the pill or top bar aren't logged.
-- **Timing.** Strokes stay 0.5 s, then fade over 1 s. Keyframes are taken 0.1 s after a mark lands. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
+- **Timing.** Strokes stay 0.5 s, then fade over 1 s. Snapshots are taken as a stroke or pin begins (before any live ink is painted) and 0.1 s after a plain click so menus can open. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
 - **Paste.** The two pastes are 0.4 s apart. Alt+Shift+V waits until Alt and Shift are released, otherwise the app would see Ctrl+Alt+Shift+V.
 - **Esc and Ctrl+Z** are grabbed globally, but only while a capture runs.
 
@@ -199,8 +199,7 @@ These are the simplest options, picked deliberately.
 <summary>Known limitations</summary>
 
 - **Shift is reserved while capturing.** While it's held, clicks, drags and keys go to Sketchnote, so you can't Shift+click to select or type capital letters mid-capture. Shift was chosen over Space because laptops switch the touchpad off while a non-modifier key is held.
-- **The recording includes Sketchnote's own UI.** GNOME's screencast can't exclude Shell actors, so `recording.mp4` shows the pill, the glow and the live strokes. Keyframe crops avoid the pill and the glow where they can, and strokes are redrawn crisply on top.
-- **Recording start lag.** GNOME's screencast takes about 0.5 to 2 s to start, and once took 14 s, so the first moment may be missing from the video. Both start offsets are recorded and applied. A new capture started right after the last one waits for the previous recording to stop.
+- **Snapshots include Sketchnote's own UI.** GNOME's stage screenshot captures Shell actors, so raw snapshots include the pill and edge glow (though not the stroke being started). Keyframe crops avoid the pill and the glow where they can, and marks are drawn crisply on top.
 - **The pill sits on the primary monitor.**
 - **Clicks are polled every 10 ms**, so a press shorter than that could be missed.
 - **English only.** Auto-detection was slower and sometimes picked the wrong language.
