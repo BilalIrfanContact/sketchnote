@@ -319,9 +319,10 @@ def check_bundle(path):
     print(f'\n== {path}')
     names = sorted(os.listdir(path))
     print('  files:', names)
-    for f in ['recording.mp4', 'audio.wav', 'contact-sheet.png', 'summary.md',
+    for f in ['shots', 'audio.wav', 'contact-sheet.png', 'summary.md',
               'sketchnote.json', 'frames', 'frames-full']:
         assert f in names, f'missing {f}'
+    assert any(n.endswith('.png') for n in os.listdir(f'{path}/shots')), 'no snapshots saved'
     data = json.load(open(f'{path}/sketchnote.json'))
     print('  marks:', [(m['n'], m['type'], round(m['t'], 1)) for m in data['marks']])
     print('  words:', len(data['words']))
