@@ -6,7 +6,7 @@
 
 use std::fmt;
 
-/// A user-facing explanation with a next step, e.g. "ffmpeg isn't installed. …".
+/// A user-facing explanation with a next step, e.g. "pw-record isn't installed. …".
 #[derive(Debug)]
 pub struct Fix(pub String);
 
@@ -43,10 +43,10 @@ mod tests {
     #[test]
     fn a_fix_anywhere_in_the_chain_is_shown() {
         let e = Err::<(), _>(std::io::Error::from(std::io::ErrorKind::NotFound))
-            .context(Fix("ffmpeg isn't installed.".into()))
-            .context("converting the video")
+            .context(Fix("pw-record isn't installed.".into()))
+            .context("starting the mic")
             .unwrap_err();
-        assert_eq!(explain(&e, "error.txt"), "ffmpeg isn't installed.");
+        assert_eq!(explain(&e, "error.txt"), "pw-record isn't installed.");
     }
 
     #[test]
