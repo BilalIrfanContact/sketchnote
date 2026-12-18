@@ -58,6 +58,8 @@
 }
 .sketchnote-btn:hover { background-color: rgba(255, 255, 255, 0.1); }
 .sketchnote-btn:insensitive { color: rgba(255, 255, 255, 0.3); }
+.sketchnote-draw-active { background-color: rgba(255, 59, 48, 0.25); color: #ff6961; font-weight: bold; }
+.sketchnote-draw-active:hover { background-color: rgba(255, 59, 48, 0.35); }
 .sketchnote-finish { background-color: #3b5bfd; color: white; font-weight: bold; }
 .sketchnote-finish:hover { background-color: #5571ff; }
 
