@@ -51,8 +51,6 @@ pub struct Event {
     pub kind: Kind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub t_end: Option<f64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub frame_t: Option<f64>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<[f64; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -91,8 +89,6 @@ pub struct Mark {
     pub t: f64,
     #[serde(rename = "type")]
     pub kind: Kind,
-    /// When to take the keyframe, in capture time.
-    pub frame_t: f64,
     pub event: Event,
     pub text: String,
 }

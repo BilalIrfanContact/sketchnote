@@ -21,7 +21,7 @@ pub struct Notes {
 /// listed without a number and gets no keyframe. If nothing would be numbered (only
 /// clicks, none spoken about), every event is. With no events at all the whole capture
 /// is one mark on the last frame.
-pub fn make_notes(events: &[Event], words: &[Word], duration: f64) -> Notes {
+pub fn make_notes(events: &[Event], words: &[Word]) -> Notes {
     let mut events = events.to_vec();
     events.sort_by(|a, b| a.t.total_cmp(&b.t));
     if events.is_empty() {
@@ -29,7 +29,6 @@ pub fn make_notes(events: &[Event], words: &[Word], duration: f64) -> Notes {
             t: 0.0,
             kind: Kind::None,
             t_end: None,
-            frame_t: Some((duration - 0.2).max(0.0)),
             points: vec![],
             x: None,
             y: None,
@@ -68,8 +67,6 @@ pub fn make_notes(events: &[Event], words: &[Word], duration: f64) -> Notes {
             n: notes.marks.len() + 1,
             t: e.t,
             kind: e.kind.clone(),
-            // Keyframe right after the stroke is finished (or the click/pin landed).
-            frame_t: e.frame_t.unwrap_or(e.t_end.unwrap_or(e.t) + 0.1),
             event: e,
             text: text.trim().to_string(),
         });
@@ -169,17 +166,7 @@ mod tests {
     }
 
     fn event(kind: Kind, t: f64) -> Event {
-        Event {
-            t,
-            kind,
-            t_end: None,
-            frame_t: None,
-            points: vec![],
-            x: Some(1.0),
-            y: Some(1.0),
-            window: None,
-            frame: None,
-        }
+        Event { t, kind, t_end: None, points: vec![], x: Some(1.0), y: Some(1.0), window: None, frame: None }
     }
 
     /// Words one per 0.5 s from `t`, the last carrying the punctuation.
@@ -197,7 +184,7 @@ mod tests {
         let events = [stroke(4.0), event(Kind::Click, 7.0), stroke(9.0)];
         let mut words = said("This button is misaligned, it should line up with the text box.", 2.0);
         words.extend(said("Then the header font is too big.", 8.0));
-        let notes = make_notes(&events, &words, 12.0);
+        let notes = make_notes(&events, &words);
         let texts: Vec<_> = notes.marks.iter().map(|m| (m.n, m.text.as_str())).collect();
         assert_eq!(
             texts,
@@ -207,7 +194,6 @@ mod tests {
             ]
         );
         assert_eq!(notes.silent_clicks.len(), 1);
-        assert!((notes.marks[0].frame_t - 4.6).abs() < 1e-9); // just after the stroke ends
         assert_eq!(
             summary(&notes),
             "- #1 (0:04) “This button is misaligned, it should line up with the text box.”\n\
@@ -231,7 +217,7 @@ mod tests {
             w("part.", 8.8, 9.4),
             w("Done.", 9.5, 10.0),
         ];
-        let notes = make_notes(&[stroke(2.3), stroke(4.9), stroke(7.3)], &words, 12.0);
+        let notes = make_notes(&[stroke(2.3), stroke(4.9), stroke(7.3)], &words);
         let texts: Vec<_> = notes.marks.iter().map(|m| m.text.as_str()).collect();
         assert_eq!(texts, ["This part,", "this part", "and this part. Done."]);
     }
@@ -242,7 +228,7 @@ mod tests {
         // to the voice detector's speech).
         let w = |word: &str, start: f64, end: f64| Word { word: format!(" {word}"), start, end };
         let words = [w("where", 3.04, 3.33), w("part", 3.55, 4.45), w("and", 8.26, 8.64), w("sidebar.", 9.67, 11.05)];
-        let notes = make_notes(&[stroke(2.51), stroke(5.51), stroke(9.75)], &words, 13.0);
+        let notes = make_notes(&[stroke(2.51), stroke(5.51), stroke(9.75)], &words);
         let texts: Vec<_> = notes.marks.iter().map(|m| m.text.as_str()).collect();
         assert_eq!(texts, ["where part", "and", "sidebar."]);
     }
@@ -252,7 +238,7 @@ mod tests {
         let events = [event(Kind::Click, 4.0), stroke(1.0)];
         let mut words = said("Intro here.", 0.0);
         words.extend(said("Now this one.", 4.2));
-        let notes = make_notes(&events, &words, 6.0);
+        let notes = make_notes(&events, &words);
         let marks: Vec<_> = notes.marks.iter().map(|m| (m.kind.clone(), m.text.as_str())).collect();
         assert_eq!(marks, [(Kind::Stroke, "Intro here."), (Kind::Click, "Now this one.")]);
         assert!(notes.silent_clicks.is_empty());
@@ -260,34 +246,34 @@ mod tests {
 
     #[test]
     fn unpunctuated_speech_is_split_by_time() {
-        let notes = make_notes(&[stroke(1.0), stroke(2.5)], &said("look here and then this one", 0.5), 6.0);
+        let notes = make_notes(&[stroke(1.0), stroke(2.5)], &said("look here and then this one", 0.5));
         let texts: Vec<_> = notes.marks.iter().map(|m| m.text.as_str()).collect();
         assert_eq!(texts, ["look here and then", "this one"]);
         // A word that starts before a silent click and runs past it stays with the stroke.
         let long = Word { word: " there".into(), start: 1.9, end: 2.4 };
-        let notes = make_notes(&[stroke(1.0), event(Kind::Click, 2.0)], &[long], 5.0);
+        let notes = make_notes(&[stroke(1.0), event(Kind::Click, 2.0)], &[long]);
         assert_eq!((notes.marks.len(), notes.silent_clicks.len()), (1, 1));
     }
 
     #[test]
     fn only_silent_clicks_are_all_numbered() {
-        let notes = make_notes(&[event(Kind::Click, 1.0), event(Kind::Click, 2.0)], &[], 5.0);
+        let notes = make_notes(&[event(Kind::Click, 1.0), event(Kind::Click, 2.0)], &[]);
         assert_eq!(notes.marks.len(), 2);
         assert!(notes.silent_clicks.is_empty());
     }
 
     #[test]
     fn no_events_gives_one_mark_with_everything() {
-        let notes = make_notes(&[], &said("All of it. And more", 1.0), 5.0);
+        let notes = make_notes(&[], &said("All of it. And more", 1.0));
         assert_eq!(notes.marks.len(), 1);
         assert_eq!((notes.marks[0].kind.clone(), notes.marks[0].text.as_str()), (Kind::None, "All of it. And more"));
     }
 
     #[test]
     fn summary_format() {
-        let notes = make_notes(&[event(Kind::Click, 16.0)], &[word("hi", 16.5)], 60.0);
+        let notes = make_notes(&[event(Kind::Click, 16.0)], &[word("hi", 16.5)]);
         assert_eq!(summary(&notes), "- #1 (0:16) [clicked] “hi”\n");
-        let silent = make_notes(&[event(Kind::Pin, 75.0)], &[], 90.0);
+        let silent = make_notes(&[event(Kind::Pin, 75.0)], &[]);
         assert_eq!(summary(&silent), "- #1 (1:15) [pin]\n");
     }
 }
