@@ -6,6 +6,7 @@
 //!     Cancel()       -> stops the mic and deletes the bundle dir
 //!     MicSilent()    -> true if the mic has recorded only near-silence for 3 s
 //!     MicLevel()     -> how loud the mic was over the last 0.1 s, 0 to 1
+//!     Settings()     -> JSON of extension settings (normalized shortcuts, draw mode)
 //!     QuitWhenIdle() -> exits now, or once nothing is recording or building, so D-Bus
 //!                       starts a newly installed binary on its next use
 //!     signal BundleReady(path, warning) when a bundle is finished; `warning` is one
@@ -166,6 +167,11 @@ impl Service {
     fn mic_level(&self) -> f64 {
         let dir = self.rec.lock().unwrap().dir.clone();
         dir.map_or(0.0, |d| Mic::level(&d.join("audio.wav")).unwrap_or(0.0))
+    }
+
+    fn settings(&self) -> fdo::Result<String> {
+        let settings = crate::config::load().and_then(|c| c.extension_settings()).map_err(failed)?;
+        serde_json::to_string(&settings).map_err(failed)
     }
 }
 
