@@ -56,7 +56,7 @@ pub fn build(dir: &Path) -> Result<Option<String>> {
     let (words, warning) = crate::transcribe(&dir.join("audio.wav"))?;
     let words: Vec<Word> =
         words.into_iter().map(|w| Word { start: w.start + audio_offset, end: w.end + audio_offset, ..w }).collect();
-    let notes = notes::make_notes(&capture.events, &words, duration);
+    let notes = notes::make_notes(&capture.events, &words);
 
     fs::create_dir_all(dir.join("frames"))?;
     fs::create_dir_all(dir.join("frames-full"))?;
@@ -124,14 +124,13 @@ mod tests {
             t: 1.0,
             kind: Kind::Pin,
             t_end: None,
-            frame_t: None,
             points: vec![],
             x: Some(10.0),
             y: Some(10.0),
             window: None,
             frame: frame.map(String::from),
         };
-        Mark { n: 1, t: 1.0, kind: Kind::Pin, frame_t: 1.0, event, text: String::new() }
+        Mark { n: 1, t: 1.0, kind: Kind::Pin, event, text: String::new() }
     }
 
     #[test]

@@ -259,7 +259,7 @@ mod tests {
     use crate::capture::{Event, Window};
 
     fn mark(event: Event) -> Mark {
-        Mark { n: 1, t: event.t, kind: event.kind.clone(), frame_t: 0.0, event, text: String::new() }
+        Mark { n: 1, t: event.t, kind: event.kind.clone(), event, text: String::new() }
     }
 
     #[test]
@@ -277,7 +277,6 @@ mod tests {
             t: 0.0,
             kind: Kind::Click,
             t_end: None,
-            frame_t: None,
             points: vec![],
             x: Some(50.0),
             y: Some(50.0),
@@ -298,7 +297,6 @@ mod tests {
             t: 0.0,
             kind: Kind::Pin,
             t_end: None,
-            frame_t: None,
             points: vec![],
             x: Some(960.0),
             y: Some(y),
@@ -322,7 +320,6 @@ mod tests {
             t: 0.0,
             kind: Kind::Stroke,
             t_end: None,
-            frame_t: None,
             points: vec![[x0, 600.0], [x1, 600.0]],
             x: None,
             y: None,
