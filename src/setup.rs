@@ -37,11 +37,11 @@ pub fn run() -> Result<()> {
 
     println!("\n== What Sketchnote records");
     println!(
-        "A capture records your whole screen (every monitor) and your microphone, from Alt+Shift+S until you finish or cancel."
+        "A capture takes screen snapshots (every monitor) as you mark things and records your microphone, from Alt+Shift+S until you finish or cancel."
     );
     match api {
         Some(host) => println!(
-            "The microphone recording is sent to {host} to be transcribed, under its data policy. The screen recording and images never leave this computer."
+            "The microphone recording is sent to {host} to be transcribed, under its data policy. The screen snapshots and images never leave this computer."
         ),
         None => println!("Transcription runs on this computer, so nothing is uploaded."),
     }
