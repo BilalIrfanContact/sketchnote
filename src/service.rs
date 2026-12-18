@@ -260,11 +260,17 @@ pub fn run() -> Result<()> {
         let idle = Arc::new(Idle::default());
         let (worker, building, recording, idling) = (conn.clone(), in_use.clone(), rec.clone(), idle.clone());
         std::thread::spawn(move || build_all(worker, queue, building, recording, idling));
+        // Periodic maintenance: drop an idle local speech model after 10 min, delete old captures hourly.
         let cleaning = in_use.clone();
         std::thread::spawn(move || {
+            let mut minute = 0u8;
             loop {
-                delete_old_captures(&captures_dir(), KEEP_CAPTURES, &cleaning);
-                std::thread::sleep(Duration::from_secs(60 * 60));
+                if minute == 0 {
+                    delete_old_captures(&captures_dir(), KEEP_CAPTURES, &cleaning);
+                }
+                crate::transcribe::evict_idle_model();
+                std::thread::sleep(Duration::from_secs(60));
+                minute = (minute + 1) % 60;
             }
         });
         let on_shell_gone = idle.clone();
