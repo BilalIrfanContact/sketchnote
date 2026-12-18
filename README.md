@@ -94,7 +94,7 @@ Ctrl+V pastes the notes, swaps the clipboard to the contact sheet and pastes aga
 
 ## Transcription
 
-By default, speech is transcribed **on your CPU** with whisper.cpp, compiled into the binary, using the `small` model with word-level timestamps. English only, at roughly half real time.
+By default, speech is transcribed **on your CPU** with whisper.cpp, compiled into the binary, using the `small` model with word-level timestamps. English only, at roughly half real time. Once loaded, the background service keeps the model warm in RAM between captures and unloads it automatically after 10 minutes of idle time.
 
 For faster, more accurate notes, you can point Sketchnote at a **transcription API**: Groq, OpenAI, or a self-hosted server, as long as its model returns word timings. Only the microphone recording is sent, never the screen. The API key lives in GNOME Keyring, never in a file. If the API fails for any reason (no network, a rejected key, no credit left, an outage), the local model takes over and a notification says what went wrong, so a capture is never lost.
 
