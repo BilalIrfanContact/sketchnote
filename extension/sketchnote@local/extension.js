@@ -31,13 +31,18 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot');
 
-const START_KEY = '<Alt><Shift>s';
+const DEFAULT_SETTINGS = {
+    start: '<Alt><Shift>s',
+    paste: '<Alt><Shift>v',
+    draw: '<Alt>d',
+    start_in_draw_mode: true,
+};
 const PASTE_KEY = '<Control>v';
-const PASTE_LATEST_KEY = '<Alt><Shift>v';
 const PASTE_SETTLE_MS = 400;   // time an app gets to read the clipboard before it changes
 const CLICK_SNAP_MS = 100;     // wait after a plain click so menus/dialogs paint before snapshotting
 const TEXT_MIME = 'text/plain;charset=utf-8';
 const CAPTURES = GLib.build_filenamev([GLib.get_user_data_dir(), 'sketchnote', 'captures']);
+const CONFIG_FILE = GLib.build_filenamev([GLib.get_user_config_dir(), 'sketchnote', 'config.toml']);
 const FADE_HOLD = 0.5;         // seconds a finished stroke stays fully visible
 const FADE_TIME = 1.0;         // ...then fades out over this long
 const PIN_MAX_MOVE = 5;        // a Shift+press that moves less than this is a pin
@@ -321,7 +326,12 @@ export default class Sketchnote extends Extension {
         this._accelId = global.display.connect('accelerator-activated', (_d, action) => {
             this._keys.get(action)?.();
         });
-        this._startKey = this._grabKey(START_KEY, () => this._toggle());
+        this._settings = {...DEFAULT_SETTINGS};
+        this._startKey = null;
+        this._pasteLatestKey = null;
+        this._reloadTimer = 0;
+        this._configMonitor = null;
+        this._applyGlobalKeys();
 
         this._armed = null;         // the capture on the clipboard, while Ctrl+V is ours
         this._keyboard = Clutter.get_default_backend().get_default_seat()
@@ -342,7 +352,8 @@ export default class Sketchnote extends Extension {
             Gio.BusNameWatcherFlags.NONE, null, () => this._onServiceGone());
         this._status = null;        // the after-capture status pill
         this._owner = null;         // the finished capture the status pill is about
-        this._pasteLatestKey = this._grabKey(PASTE_LATEST_KEY, () => this._pasteLatest());
+        this._watchConfig();
+        this._reloadSettings(false);
     }
 
     disable() {
@@ -351,6 +362,12 @@ export default class Sketchnote extends Extension {
         this._disarm();
         this._owner = null;         // in-flight saves must not bring the pill back
         this._hideStatus();
+        if (this._reloadTimer) {
+            GLib.source_remove(this._reloadTimer);
+            this._reloadTimer = 0;
+        }
+        this._configMonitor?.cancel();
+        this._configMonitor = null;
         Gio.DBus.session.signal_unsubscribe(this._readyId);
         Gio.DBus.session.signal_unsubscribe(this._failedId);
         Gio.bus_unwatch_name(this._serviceWatch);
@@ -362,6 +379,55 @@ export default class Sketchnote extends Extension {
         global.display.disconnect(this._accelId);
         this._indicator.destroy();
         this._indicator = null;
+    }
+
+    // Watches config.toml so shortcut edits apply live without logging out.
+    _watchConfig() {
+        try {
+            const file = Gio.File.new_for_path(CONFIG_FILE);
+            this._configMonitor = file.monitor_file(Gio.FileMonitorFlags.NONE, null);
+            this._configMonitor.connect('changed', (_m, _f, _o, eventType) => {
+                if ([Gio.FileMonitorEvent.CHANGED, Gio.FileMonitorEvent.CHANGES_DONE_HINT,
+                    Gio.FileMonitorEvent.CREATED, Gio.FileMonitorEvent.DELETED,
+                    Gio.FileMonitorEvent.MOVED_IN].includes(eventType))
+                    this._scheduleReloadSettings();
+            });
+        } catch (e) {
+            console.warn(`sketchnote: could not watch config.toml: ${e.message}`);
+        }
+    }
+
+    _scheduleReloadSettings() {
+        if (this._reloadTimer)
+            GLib.source_remove(this._reloadTimer);
+        this._reloadTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+            this._reloadTimer = 0;
+            this._reloadSettings(true);
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    async _reloadSettings(notifyOnError) {
+        try {
+            const [raw] = await service('Settings', null, '(s)');
+            if (!this._indicator)
+                return;             // disabled while waiting
+            this._settings = {...DEFAULT_SETTINGS, ...JSON.parse(raw)};
+            this._applyGlobalKeys();
+        } catch (e) {
+            console.warn(`sketchnote: could not load settings: ${e.message}`);
+            if (notifyOnError && this._indicator)
+                notifyProblem("Couldn't reload shortcuts", describe(e));
+        }
+    }
+
+    _applyGlobalKeys() {
+        this._ungrabKey(this._startKey);
+        this._startKey = this._settings.start
+            ? this._grabKey(this._settings.start, () => this._toggle()) : null;
+        this._ungrabKey(this._pasteLatestKey);
+        this._pasteLatestKey = this._settings.paste
+            ? this._grabKey(this._settings.paste, () => this._pasteLatest()) : null;
     }
 
     _grabKey(accel, handler) {
