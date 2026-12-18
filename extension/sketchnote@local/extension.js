@@ -29,11 +29,13 @@ import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
+Gio._promisify(Shell.Screenshot.prototype, 'screenshot');
 
 const START_KEY = '<Alt><Shift>s';
 const PASTE_KEY = '<Control>v';
 const PASTE_LATEST_KEY = '<Alt><Shift>v';
 const PASTE_SETTLE_MS = 400;   // time an app gets to read the clipboard before it changes
+const CLICK_SNAP_MS = 100;     // wait after a plain click so menus/dialogs paint before snapshotting
 const TEXT_MIME = 'text/plain;charset=utf-8';
 const CAPTURES = GLib.build_filenamev([GLib.get_user_data_dir(), 'sketchnote', 'captures']);
 const FADE_HOLD = 0.5;         // seconds a finished stroke stays fully visible
@@ -198,6 +200,8 @@ class Ink {
             const alpha = 1 - Math.min(1, Math.max(0, fade));
             cr.setSourceRGBA(1, 0.19, 0.19, alpha);
             if (it.points) {
+                if (it.points.length < 2)
+                    continue;
                 const [[x0, y0], ...rest] = it.points;
                 cr.moveTo(x0, y0);
                 for (const [x, y] of rest)
@@ -564,7 +568,10 @@ export default class Sketchnote extends Extension {
         const focus = windowInfo(global.display.focus_window);
         this._hideStatus();
         this._showUi();
-        const s = {t0: now(), focus, events: [], video: null, videoT0: 0};
+        const s = {
+            t0: now(), focus, events: [], video: null, videoT0: 0,
+            dir: null, cancelled: false, shotSeq: 0, shots: [], timers: new Set(),
+        };
         s.area = [0, 0, global.stage.width, global.stage.height];
         this._session = s;
         this._lastInk = [];
@@ -615,6 +622,57 @@ export default class Sketchnote extends Extension {
             await screencast('StopScreencast', null, '(b)').catch(logError);
     }
 
+    // Captures one full-stage PNG into `s.dir/shots/` and returns its relative path, or null.
+    async _takeShot(s) {
+        await s.ready;
+        if (!s.dir || s.cancelled)
+            return null;
+        const seq = String(++s.shotSeq).padStart(3, '0');
+        const rel = `shots/shot-${seq}.png`;
+        GLib.mkdir_with_parents(GLib.build_filenamev([s.dir, 'shots']), 0o755);
+        const file = Gio.File.new_for_path(GLib.build_filenamev([s.dir, rel]));
+        const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
+        try {
+            const shooter = new Shell.Screenshot();
+            await shooter.screenshot(true, stream);
+            return rel;
+        } catch (e) {
+            console.error(`sketchnote: snapshot failed: ${e.message}`);
+            return null;
+        } finally {
+            try {
+                stream.close(null);
+            } catch {
+                // ignore close errors on an already-failed stream
+            }
+        }
+    }
+
+    // Schedules a snapshot (immediately or after `delayMs` so a click's UI change lands).
+    // Tracked in `s.shots` so Finish waits for it and Cancel drops pending timers.
+    _snap(s, delayMs, onFrame) {
+        const p = (async () => {
+            if (delayMs > 0) {
+                const ok = await new Promise(resolve => {
+                    const entry = {id: 0, cancel: () => resolve(false)};
+                    entry.id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delayMs, () => {
+                        s.timers.delete(entry);
+                        resolve(!s.cancelled);
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    s.timers.add(entry);
+                });
+                if (!ok)
+                    return;
+            }
+            const rel = await this._takeShot(s);
+            if (rel && !s.cancelled)
+                onFrame(rel);
+        })();
+        s.shots.push(p);
+        return p;
+    }
+
     _finish() {
         const s = this._session;
         const end = now();
@@ -639,9 +697,14 @@ export default class Sketchnote extends Extension {
             await service('Cancel').catch(logError);
             return;
         }
+        await Promise.allSettled(s.shots);
+        let finalFrame = null;
+        if (s.events.length === 0 || s.events.some(e => !e.frame))
+            finalFrame = await this._takeShot(s);
         const capture = {
             t0: s.t0, end, video_t0: s.videoT0, video: s.video,
-            area: s.area, pill: s.pill, window: s.focus, events: s.events,
+            area: s.area, pill: s.pill, window: s.focus,
+            final_frame: finalFrame, events: s.events,
         };
         try {
             await service('Finish', new GLib.Variant('(s)', [JSON.stringify(capture)]), '(s)');
@@ -659,7 +722,14 @@ export default class Sketchnote extends Extension {
         this._hideUi();
         if (!s)
             return this._stopping;
+        s.cancelled = true;
+        for (const t of s.timers) {
+            GLib.source_remove(t.id);
+            t.cancel();
+        }
+        s.timers.clear();
         this._stopping = this._stopRecording(s)
+            .then(() => Promise.allSettled(s.shots))
             .then(() => service('Cancel')).catch(logError);
         return this._stopping;
     }
@@ -779,8 +849,12 @@ export default class Sketchnote extends Extension {
             this._releaseGrab();
         }
         if (down && !this._wasDown && !shift && !this._stroke &&
-            !inside(this._ui.pill.actor, x, y) && !inside(Main.panel, x, y))
-            this._addEvent({type: 'click', x, y});
+            !inside(this._ui.pill.actor, x, y) && !inside(Main.panel, x, y)) {
+            const e = this._addEvent({type: 'click', x, y, frame: null});
+            this._snap(this._session, CLICK_SNAP_MS, rel => {
+                e.frame = rel;
+            });
+        }
         this._wasDown = down;
     }
 
@@ -790,8 +864,15 @@ export default class Sketchnote extends Extension {
             return Clutter.EVENT_STOP;      // keys typed with Shift held: keep them from apps
         const [x, y] = event.get_coords();
         if (type === Clutter.EventType.BUTTON_PRESS && event.get_button() === 1) {
-            this._stroke = {points: [[x, y]], doneAt: null, t: this._elapsed()};
-            this._ui.ink.items.push(this._stroke);
+            // Snapshot right as drawing starts, before any live ink is painted on screen.
+            const item = {points: [[x, y]], doneAt: null, t: this._elapsed(), frame: null, event: null};
+            this._stroke = item;
+            this._snap(this._session, 0, rel => {
+                item.frame = rel;
+                if (item.event)
+                    item.event.frame = rel;
+            });
+            this._ui.ink.items.push(item);
             return Clutter.EVENT_STOP;
         }
         if (type === Clutter.EventType.MOTION && this._stroke) {
@@ -817,10 +898,11 @@ export default class Sketchnote extends Extension {
             // Shift+click: turn it into a pin.
             item.points = null;
             Object.assign(item, {x: x0, y: y0});
-            item.event = this._addEvent({type: 'pin', x: x0, y: y0, t: item.t});
+            item.event = this._addEvent({type: 'pin', x: x0, y: y0, t: item.t, frame: item.frame});
         } else {
             item.event = this._addEvent({type: 'stroke', t: item.t, t_end: this._elapsed(),
-                points: item.points.map(([x, y]) => [Math.round(x), Math.round(y)])}, x0, y0);
+                points: item.points.map(([x, y]) => [Math.round(x), Math.round(y)]),
+                frame: item.frame}, x0, y0);
         }
         this._lastInk.push(item);
         this._ui.pill.undo.reactive = true;
