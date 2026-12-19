@@ -14,8 +14,8 @@ Talk, draw on your screen, and paste timestamped notes with annotated frames int
 ![GNOME 50](https://img.shields.io/badge/GNOME-50%20·%20Wayland-4a86cf)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/anatomy-light.png">
-  <img src="docs/images/anatomy-light.gif" alt="Sketchnote as a film crew, with labels following a capture from the GNOME extension through recording, transcription and bundling to Ctrl+V." width="900">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/film.png">
+  <img src="docs/images/film.gif" alt="Someone says three things are wrong with a checkout page and marks each one in red. Each sentence lands beside the film with its picture, then all of it is pasted into a coding agent." width="900">
 </picture>
 
 </div>
