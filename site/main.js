@@ -56,18 +56,17 @@ else whileSeen(press, 0.4,
   () => { looping = true; putAway(); },
   () => { looping = false; clearTimeout(timer); });
 
-// Film: goes round while it's in view, until someone pauses it. The strip under it follows the video's clock
-// and moves it too. The host can't send part of a file, which Safari needs to play a video and
-// every browser needs to skip around in one, so the whole film (under 400 KB) is fetched first.
+// Film: goes round while it's in view. A click, or Space on the strip, pauses it. The strip
+// follows the video's clock and moves it too. The host can't send part of a file, which Safari
+// needs to play a video and every browser needs to skip around in one, so the whole film (under
+// 400 KB) is fetched first.
 const section = document.querySelector(".film");
 const film = section.querySelector("video");
 const strip = document.querySelector(".strip");
 const slider = strip.querySelector("input");
 const timed = document.querySelectorAll("[data-at]");   // cards, speech bubbles and their words
-const pauseButton = document.querySelector(".pause");
 const phone = matchMedia("(max-width: 620px)").matches;
 let loading = null;
-let pausedByHand = false;
 film.loop = !reduceMotion;
 
 function load() {
@@ -77,7 +76,7 @@ function load() {
   }).then((blob) => {
     film.src = URL.createObjectURL(blob);
     return new Promise((done) => film.addEventListener("loadeddata", done, { once: true }));
-  }).catch((error) => { loading = null; throw error; });     // so the buttons can try again
+  }).catch((error) => { loading = null; throw error; });     // so a click can try again
 }
 
 function follow() {
@@ -93,28 +92,36 @@ function tick() {
   if (!film.paused) requestAnimationFrame(tick);
 }
 
-function showState() {
-  pauseButton.setAttribute("aria-label", film.paused ? "Play" : "Pause");
-  section.classList.toggle("playing", !film.paused);
-}
+const showState = () => section.classList.toggle("playing", !film.paused);
+const stopped = (on) => section.classList.toggle("stopped", on);     // shows the play sign
 
 async function play() {
-  await load();
-  section.classList.add("live");     // until now every card shows, for anyone who never plays it
-  await film.play();
+  try {
+    await load();
+    section.classList.add("live");   // until now every card shows, for anyone who never plays it
+    await film.play();
+    stopped(false);
+  } catch (error) {
+    if (error.name !== "AbortError") stopped(true);      // blocked or offline, not just paused again
+  }
 }
 
 film.addEventListener("play", tick);
 film.addEventListener("seeked", follow);
-for (const name of ["play", "pause", "ended"]) film.addEventListener(name, showState);
+for (const name of ["play", "pause"]) film.addEventListener(name, showState);
+film.addEventListener("ended", () => stopped(true));
 
 function toggle() {
-  pausedByHand = !film.paused;
-  if (pausedByHand) film.pause();
-  else play().catch(() => {});       // if it's blocked, the button still says Play
+  if (film.paused) return play();
+  film.pause();
+  stopped(true);
 }
-pauseButton.addEventListener("click", toggle);
 film.addEventListener("click", toggle);
+slider.addEventListener("keydown", (e) => {
+  if (e.key !== " ") return;
+  e.preventDefault();
+  if (!e.repeat) toggle();
+});
 slider.addEventListener("input", async () => {
   const t = slider.value;
   await load().catch(() => {});
@@ -122,8 +129,9 @@ slider.addEventListener("input", async () => {
   film.currentTime = t;
 });
 
-if (!reduceMotion) whileSeen(film, 0.5,
-  () => { if (!pausedByHand) play().catch(() => {}); },
+if (reduceMotion) stopped(true);
+else whileSeen(film, 0.5,
+  () => { if (!section.classList.contains("stopped")) play(); },
   () => film.pause());
 
 // Copy buttons copy the command next to them.

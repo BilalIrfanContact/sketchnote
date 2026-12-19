@@ -74,6 +74,9 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 .film { display: grid; grid-template-columns: minmax(0, calc((100svh - 230px) * 16 / 9)) 290px; justify-content: center; gap: 24px 36px; padding-block: 48px; background: var(--ink); color: #fff; }
 .screen { --bubble: var(--yellow); --bubble-ink: var(--ink); position: relative; container-type: inline-size; overflow: hidden; border-radius: 14px; background: #000; }
 .screen video { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; object-position: left; cursor: pointer; }
+/* A play sign, only while someone has it paused (or their computer asks for no animation) */
+.screen::after { content: ""; position: absolute; inset: 0; width: 88px; height: 88px; margin: auto; border-radius: 50%; background: var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231a1405' d='M8 5v14l11-7z'/%3E%3C/svg%3E") center / 46px no-repeat; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.stopped .screen::after { opacity: 1; }
 /* Speech bubbles over the film: --x and --y are the tip of the tail, as a share of the frame */
 .said { position: absolute; inset: 0; font-size: 2.35cqw; pointer-events: none; }
 .said div { position: absolute; left: var(--x); top: var(--y); opacity: 0; transform: translateY(-50%) scale(.6); transform-origin: 0 50%; transition: opacity .12s, transform .22s cubic-bezier(.2, 1.5, .4, 1); }
@@ -88,12 +91,9 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 .voice b:nth-child(3) { animation-delay: -.33s !important; }
 @keyframes talk { to { transform: scaleY(1); } }
 
-.strip { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-column: 1 / -1; gap: 0 24px; }
-.phases { position: relative; grid-column: 2; height: 28px; font-size: 16px; line-height: 1.3; }
+.strip { grid-column: 1 / -1; }
+.phases { position: relative; height: 28px; font-size: 16px; line-height: 1.3; }
 .phases span { position: absolute; left: calc(var(--x) * 100%); white-space: nowrap; }
-.pause { align-self: end; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: var(--yellow); color: var(--ink); }
-.pause svg { display: block; width: 26px; margin: auto; fill: currentColor; }
-.playing .pause path:first-child, .film:not(.playing) .pause path:last-child { display: none; }
 .wave { position: relative; height: 62px; border-bottom: 2px solid #fff; }
 .wave svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: .5; }
 .wave svg:first-child { opacity: .4; }
@@ -144,7 +144,6 @@ footer div > p { max-width: 44ch; font-size: 21px; line-height: 1.45; }
   .film { padding-block: 0 40px; }
   footer { gap: 36px; padding-top: 48px; }
   .base span { width: 100%; }
-  .strip { gap: 0 16px; }
   .screen { margin-inline: calc(var(--pad) * -1); border-radius: 0; }
   .screen video { aspect-ratio: 1016 / 900; }     /* demo-phone.mp4's shape */
   .said { font-size: 3.9cqw; }                    /* on phones the bubble hangs under the mark instead */
