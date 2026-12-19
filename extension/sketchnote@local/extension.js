@@ -397,7 +397,7 @@ export default class Sketchnote extends Extension {
         this._drawMode = false;
         this._scroll = null;        // while Draw mode lets scrolling through, see _passScroll
         this._keys = new Map();     // action id -> handler
-        this._indicator = new Indicator(() => this._toggle(), dir => this._arm(dir));
+        this._indicator = new Indicator(() => this._toggle(), dir => this._pickCapture(dir));
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         this._accelId = global.display.connect('accelerator-activated', (_d, action) => {
             this._keys.get(action)?.();
@@ -671,6 +671,13 @@ export default class Sketchnote extends Extension {
         } else {
             Main.notify('Sketchnote', 'No finished capture yet');
         }
+    }
+
+    // Puts a capture from the top-bar menu on the clipboard, as if it had just finished.
+    _pickCapture(dir) {
+        this._arm(dir);
+        this._owner = null;     // an older capture still building leaves this pill alone
+        this._showStatus('ready', 'Ready · Ctrl+V to paste', STATUS_MS);
     }
 
     // The hotkey that triggered a paste is still down. Mutter drops a V press from our
