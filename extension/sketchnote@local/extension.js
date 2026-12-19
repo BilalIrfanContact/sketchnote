@@ -95,8 +95,8 @@ function describe(e) {
     return e.message;
 }
 
-// Newest bundle that has finished building (it has a summary.md), or null.
-function latestBundle() {
+// Bundles that have finished building (they have a summary.md), newest first.
+function finishedBundles() {
     const names = [];
     try {
         const files = Gio.File.new_for_path(CAPTURES).enumerate_children('standard::name',
@@ -104,10 +104,10 @@ function latestBundle() {
         for (let info; (info = files.next_file(null));)
             names.push(info.get_name());
     } catch {
-        return null;
+        return [];
     }
     return names.sort().reverse().map(n => GLib.build_filenamev([CAPTURES, n]))
-        .find(dir => GLib.file_test(`${dir}/summary.md`, GLib.FileTest.EXISTS)) ?? null;
+        .filter(dir => GLib.file_test(`${dir}/summary.md`, GLib.FileTest.EXISTS));
 }
 
 function readFile(path) {
@@ -622,7 +622,7 @@ export default class Sketchnote extends Extension {
     }
 
     _pasteLatest() {
-        const dir = latestBundle();
+        const [dir] = finishedBundles();
         if (dir) {
             this._arm(dir);
             this._pasteAll();
