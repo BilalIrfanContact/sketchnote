@@ -42,7 +42,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 
 /* Opening: the keys, and the notes that slide out from behind them */
 .open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(560px, 43vw)); gap: 0 24px; height: max(740px, calc(100dvh - 74px)); padding-block: 0; overflow: hidden; }
-.say { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: space-between; padding: 26px 0 44px; }
+.say { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 36px; padding: 0 0 74px; }
 .say p { max-width: 32ch; margin-bottom: 24px; font-size: 21px; line-height: 1.45; }
 .say .small { max-width: none; margin: 14px 0 0; font-size: 16px; }
 .press { position: relative; display: flex; justify-content: center; align-items: flex-end; }
@@ -119,7 +119,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 
 @media (max-width: 980px) {
   .open { grid-template-columns: minmax(0, 1fr); height: auto; }
-  .say { gap: 26px; padding-bottom: 30px; }
+  .say { gap: 26px; padding: 26px 0 30px; }
   h1 { font-size: min(10.6vw, 80px); }
   .press { height: 660px; }
   .film, .local { grid-template-columns: minmax(0, 1fr); }
