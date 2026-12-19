@@ -32,7 +32,5 @@ wait
 
 still() { ffmpeg -v error -y -i "$1" -vf "$2" -frames:v 1 -c:v libwebp -quality "${4:-88}" "$out/$3.webp"; }
 still "$take/recording.png" 'null' poster 82
-still "$take/recording.png" 'crop=418:34:590:40' bar 95
-still "$take/menu.png" 'crop=414:158:1180:38' menu 95
 still "$take/bundle/contact-sheet.png" 'null' pictures 88
 for n in 1 2 3; do still "$take/bundle/frames/frame-0$n.png" 'null' "mark-$n"; done
