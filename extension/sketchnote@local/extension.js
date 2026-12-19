@@ -60,6 +60,7 @@ const STATUS_MS = 6000;        // a "Ready" or "Failed" status hides itself afte
 const DOT_STATES = ['starting', 'recording', 'busy', 'ready', 'failed'];
 const METER_MS = 100;
 const RECENT_CAPTURES = 5;     // how many the top-bar icon's menu lists
+const LABEL_CHARS = 40;        // how much of what was said each of them shows
 
 const now = () => GLib.get_monotonic_time();   // µs, same clock as Python's time.monotonic
 const sleep = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
@@ -113,10 +114,17 @@ function finishedBundles() {
         .filter(dir => GLib.file_test(`${dir}/summary.md`, GLib.FileTest.EXISTS));
 }
 
-// "5:00 PM" or "Yesterday, 5:00 PM", from a bundle's name: 2026-12-19_17-00-23.bundle
+// "5:00 PM · This button is misaligned… · 3 marks". The time comes from the bundle's name
+// (2026-12-19_17-00-23.bundle), the rest from its notes.
 function captureLabel(dir) {
     const [y, mo, d, h, mi, sec] = GLib.path_get_basename(dir).match(/\d+/g).map(Number);
-    return formatTime(new Date(y, mo - 1, d, h, mi, sec)).trim();
+    const time = formatTime(new Date(y, mo - 1, d, h, mi, sec)).trim();
+    const notes = new TextDecoder().decode(readFile(`${dir}/summary.md`) ?? '');
+    const marks = notes.match(/^- #/gm)?.length ?? 0;
+    let said = notes.match(/“[\s,]*(.*?)[\s,]*”$/m)?.[1] || 'No speech';
+    if (said.length > LABEL_CHARS)
+        said = `${said.slice(0, LABEL_CHARS).trimEnd()}…`;
+    return `${time} · ${said} · ${marks} ${marks === 1 ? 'mark' : 'marks'}`;
 }
 
 function readFile(path) {
