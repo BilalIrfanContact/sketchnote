@@ -3,7 +3,7 @@
     "id": "start",
     "label": "Start",
     "dur": 3.2,
-    "text": "Alt+Shift+S. The extension calls Start() over D-Bus; if the service isn't running, D-Bus starts it. The service makes the bundle folder and starts pw-record within about 0.1 s, then the extension asks GNOME's Screencast to film, which takes 0.5–2 s.",
+    "text": "Alt+Shift+S. The extension calls Start() over D-Bus; if the service isn't running, D-Bus starts it. The service makes the bundle folder and starts pw-record within about 0.1 s. The screen isn't filmed, so there's nothing else to wait for.",
     "keys": [
       [
         "alt",
@@ -55,11 +55,6 @@
         "mic",
         1.3,
         3.2
-      ],
-      [
-        "camera",
-        1.8,
-        3.2
       ]
     ],
     "say": [
@@ -73,7 +68,7 @@
       ],
       [
         1.8,
-        "GNOME's Screencast is starting (0.5–2 s)"
+        "Ready to draw at once · nothing films the screen"
       ]
     ]
   },
@@ -81,7 +76,7 @@
     "id": "record",
     "label": "Record",
     "dur": 3.4,
-    "text": "Recording: GNOME films the whole screen, pw-record writes audio.wav. The pill shows the timer and a level bar the extension polls from the service (MicLevel) every 0.1 s, plus \"Mic is silent\" if the last 3 s were near digital silence.",
+    "text": "Recording: pw-record writes audio.wav while the camera waits for a mark. The pill shows the timer and a level bar the extension polls from the service (MicLevel) every 0.1 s, plus \"Mic is silent\" if the last 3 s were near digital silence.",
     "pill": [
       [
         0,
@@ -94,11 +89,6 @@
       0.8
     ],
     "lit": [
-      [
-        "camera",
-        0,
-        3.4
-      ],
       [
         "mic",
         0,
@@ -113,7 +103,7 @@
     "say": [
       [
         0,
-        "Recording · whole screen and mic"
+        "Recording · your voice"
       ],
       [
         1.4,
@@ -125,19 +115,7 @@
     "id": "draw",
     "label": "Draw",
     "dur": 4.4,
-    "text": "Hold Shift and drag to draw; Shift+click drops a pin; plain clicks are logged but not shown. Strokes and pins stay 0.5 s, then fade over 1 s on screen, but they're kept in the output. Every stroke and pin becomes a numbered mark.",
-    "keys": [
-      [
-        "shift",
-        0.15,
-        2.0
-      ],
-      [
-        "shift",
-        2.75,
-        2.95
-      ]
-    ],
+    "text": "Drag to draw, tap to drop a pin, and scroll as usual. The extension takes a picture of the screen as each mark begins. Finished marks dim to a faint trail, which clears when you scroll or switch windows; they're all kept in the output, and every stroke and pin becomes a numbered mark. Alt+D switches to Interact mode, where clicks reach the app.",
     "ink": {
       "draw": [
         0.2,
@@ -159,6 +137,16 @@
         3.2
       ],
       [
+        "camera",
+        0.2,
+        1.2
+      ],
+      [
+        "camera",
+        2.75,
+        3.6
+      ],
+      [
         "screen",
         0,
         4.4
@@ -167,15 +155,15 @@
     "say": [
       [
         0,
-        "Hold Shift and drag · live ink"
+        "Drag · live ink, and a picture as it starts"
       ],
       [
         1.8,
-        "Strokes fade on screen after 1.5 s, but are kept"
+        "Strokes dim to a faint trail, and are kept"
       ],
       [
         2.75,
-        "Shift+click · a pin"
+        "Tap · a pin, and another picture"
       ]
     ]
   },
@@ -183,7 +171,7 @@
     "id": "finish",
     "label": "Finish",
     "dur": 2.8,
-    "text": "Alt+Shift+S again. GNOME stops filming, and the extension sends Finish(json): timings, strokes, pins, clicks, the pill's position and the window under them. The service stops the mic, writes finish.json and queues the bundle.",
+    "text": "Alt+Shift+S again. Once every picture is saved, the extension sends Finish(json): timings, strokes, pins, clicks, which picture belongs to each, the pill's position and the window under them. The service stops the mic, writes finish.json and queues the bundle.",
     "keys": [
       [
         "alt",
@@ -245,7 +233,7 @@
     "say": [
       [
         0,
-        "Alt+Shift+S · GNOME stops filming"
+        "Alt+Shift+S · the last picture is saved"
       ],
       [
         0.5,
@@ -261,7 +249,7 @@
     "id": "build",
     "label": "Build",
     "dur": 6.4,
-    "text": "The editing room builds one bundle at a time: ffmpeg converts the footage and pulls a still per mark, the speech is transcribed with a timestamp per word, and the notes are made by giving each sentence to the mark it overlaps most in time.",
+    "text": "The editing room builds one bundle at a time: the speech is transcribed with a timestamp per word, each sentence goes to the mark it overlaps most in time, and then each mark is drawn onto its picture and cropped. If nobody spoke, transcription is skipped.",
     "pill": [
       [
         0,
@@ -271,14 +259,9 @@
     ],
     "lit": [
       [
-        "ffmpeg",
-        0,
-        2.0
-      ],
-      [
-        "b-mp4",
-        1.8,
-        2.6
+        "b-shots",
+        4.6,
+        5.2
       ],
       [
         "b-frames",
@@ -293,7 +276,7 @@
       ],
       [
         "vad",
-        2.4,
+        0.4,
         5.0,
         "local"
       ],
@@ -355,15 +338,15 @@
         6.4
       ],
       [
-        "ffmpeg",
-        4.8,
+        "photolab",
+        4.6,
         5.2
       ]
     ],
     "say": [
       [
         0,
-        "ffmpeg · raw footage → recording.mp4"
+        "The voice detector listens first · no speech, nothing to transcribe"
       ],
       [
         2.4,
@@ -401,11 +384,11 @@
         "api"
       ],
       [
-        4.8,
-        "ffmpeg pulls the stills for the numbered marks"
+        4.6,
+        "Each mark is drawn onto its picture and cropped"
       ],
       [
-        5.0,
+        5.4,
         "summary.md, contact-sheet.png, sketchnote.json"
       ]
     ]
