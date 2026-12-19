@@ -48,6 +48,7 @@ The installer checks every requirement up front and names anything missing. It p
 | **Ctrl+Z** · **Esc** | Undo the last stroke or pin · cancel and discard the capture |
 | **Ctrl+V** | Right after a capture is ready: paste its notes and contact sheet together |
 | **Alt+Shift+V** | Paste the latest capture again, any time |
+| **Right-click the pencil icon** | List your last five captures. Pick one, then Ctrl+V pastes it |
 
 Shortcuts and the starting draw mode are configurable in `~/.config/sketchnote/config.toml` and reload live without logging out:
 
@@ -203,6 +204,7 @@ These are the simplest options, picked deliberately.
 - **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on the pill or top bar aren't logged.
 - **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you scroll, switch windows or leave Draw mode). In Interact mode they fade out completely. Snapshots are taken as a stroke or pin begins and 0.1 s after a plain click so menus can open. The ink on screen is left out of them, so each picture shows only its own mark. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
 - **Paste.** The two pastes are 0.4 s apart. Alt+Shift+V waits until Alt and Shift are released, otherwise the app would see Ctrl+Alt+Shift+V.
+- **Silence.** Before transcribing, the voice detector listens for any speech at all. If there is none, transcription is skipped and the notes are just the marks, so a capture made without talking is ready in about a second.
 - **Esc and Ctrl+Z** are grabbed globally, but only while a capture runs.
 
 </details>
