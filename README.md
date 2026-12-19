@@ -36,9 +36,11 @@ sketchnote setup
 <details>
 <summary>What these commands do</summary>
 
-- **The installer** checks every requirement first and names anything missing. It puts the program in `~/.local/bin` and the extension in `~/.local/share/gnome-shell/extensions/`. You don't need a compiler or Rust.
-- **`sketchnote setup`** downloads the speech model (Whisper `small`, 264 MB) and a voice detector, tests your microphone, and lets you choose between your own computer and an online service.
-- **`sketchnote update`** keeps your downloaded models, never interrupts a capture, and tells you if the extension changed.
+The installer checks every requirement first and names anything missing. It puts the binary in `~/.local/bin` and the extension in `~/.local/share/gnome-shell/extensions/`. No Rust or compiler is needed.
+
+`sketchnote setup` downloads Whisper `small` (264 MB) and a voice detector, tests your microphone, and lets you choose between local and online transcription.
+
+`sketchnote update` keeps your downloaded models, never interrupts a capture, and tells you if the extension changed.
 
 </details>
 
@@ -59,14 +61,14 @@ Sketchnote's bar sits below GNOME's top bar and shows each stage up to **Ready �
 <details>
 <summary>Using the app while you record</summary>
 
-**Alt+D**, or **Draw** in the bar, turns drawing off. Your clicks then reach the app as usual and are noted as blue rings. Hold **Shift** to draw or drop a pin. Finished marks fade to a faint trail, which clears when you scroll, switch windows or turn drawing off.
+Press **Alt+D** or click **Draw** in Sketchnote's bar to turn drawing off and switch to Interact mode. Clicks then reach the app as usual and are noted as blue rings. Hold **Shift** to draw or drop a pin. In Draw mode, finished marks fade to a faint trail that clears when you scroll, switch windows, or turn drawing off.
 
 </details>
 
 <details>
 <summary>Changing the shortcuts</summary>
 
-Edit `~/.config/sketchnote/config.toml`. Changes work straight away, without logging out.
+Edit `~/.config/sketchnote/config.toml`. Changes apply right away without logging out.
 
 ```toml
 [shortcuts]
@@ -81,15 +83,15 @@ start_in_draw_mode = true
 </details>
 
 <details>
-<summary>What the bar tells you</summary>
+<summary>What Sketchnote's bar shows</summary>
 
-- **Starting…** (grey dot): waiting for the mic to start (normally a fraction of a second).
-- **Red dot and timer**: recording, with a mic level bar on a fixed −60 to 0 dBFS scale, a red glow around the screen and a stop icon in the top bar. The buttons are Draw, Undo, Cancel and Finish.
-- **Mic is silent** (amber): the mic has recorded only digital silence for 3 seconds, so it's muted, or the wrong or a disconnected input. It clears as soon as sound comes in.
-- **Saving…** then **Transcribing…** (amber): writing down what you said.
-- **Ready · Ctrl+V to paste** (green): the notes are on the clipboard. The bar hides after a few seconds.
+- **Starting…** (grey dot): waiting for the mic to start, normally a fraction of a second.
+- **Red dot and timer**: live recording, with a mic level meter on a fixed −60 to 0 dBFS scale, **Draw**, **Undo**, **Cancel**, and **Finish** buttons, a red glow around the screen, and a stop icon in GNOME's top bar.
+- **Mic is silent** (amber): only digital silence for 3 seconds (muted, disconnected, or wrong input). Clears as soon as sound comes in.
+- **Saving…** then **Transcribing…** (amber): saving the capture and turning your speech into text.
+- **Ready · Ctrl+V to paste** (green): notes are on the clipboard, and the bar hides after a few seconds.
 
-Ctrl+V pastes the notes, swaps the clipboard to the contact sheet and pastes again, so both arrive from one key press as ordinary pastes. Once you copy something else, Ctrl+V is normal again.
+**Ctrl+V** pastes the notes, swaps the clipboard to the contact sheet, and pastes again, so your agent sees two ordinary pastes. Copying anything else restores normal **Ctrl+V**.
 
 </details>
 
@@ -102,14 +104,14 @@ You can use an **online service** instead (Groq, OpenAI, or your own server). It
 <details>
 <summary>Choosing a faster or more accurate model</summary>
 
-Create `~/.config/sketchnote/config.toml`, then run `sketchnote download-model`. The next capture uses it; nothing needs restarting.
+Create `~/.config/sketchnote/config.toml`, then run `sketchnote download-model`. The next capture uses it without restarting.
 
 ```toml
 [local]
 model = "large-v3-turbo-q8_0"
 ```
 
-Names are a size (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), optionally `.en` for English-only and `-q5_0`, `-q5_1` or `-q8_0` for a smaller file, as listed on [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp/tree/main). Bigger models hear better but run slower: on a laptop CPU, 30 s of speech took 2 s with `tiny-q8_0` and 26 s with the default `small-q8_0`. A loaded model stays in memory for 10 minutes after you last use it, so the next capture is quicker.
+Model names start with a size (`tiny`, `base`, `small`, `medium`, `large-v3`, `large-v3-turbo`), optionally followed by `.en` for English-only and `-q5_0`, `-q5_1`, or `-q8_0` for a smaller file, as listed on [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp/tree/main). Bigger models hear better and run slower: on a laptop CPU, 30 s of speech took 2 s with `tiny-q8_0` and 26 s with the default `small-q8_0`. A loaded model stays in memory for 10 minutes after use so the next capture doesn't reload it.
 
 </details>
 
@@ -124,7 +126,7 @@ url = "https://api.groq.com/openai/v1"
 model = "whisper-large-v3-turbo"
 ```
 
-Then run `sketchnote set-key` and paste the key. Keys are stored per `url`; leave the key empty to remove it. Set `transcriber = "local"`, or remove the line, to go back.
+Add that to `~/.config/sketchnote/config.toml`, then run `sketchnote set-key` and paste your key. Keys are stored per `url`; leave it empty to remove. Set `transcriber = "local"`, or remove the line, to switch back.
 
 | Provider | `url` | `model` | Price |
 |---|---|---|---|
@@ -132,7 +134,7 @@ Then run `sketchnote set-key` and paste the key. Keys are stored per `url`; leav
 | OpenAI | `https://api.openai.com/v1` | `whisper-1` (retired on 2027-02-26; newer OpenAI models give no word timings) | $0.36 per hour |
 | [Speaches](https://github.com/speaches-ai/speaches), self-hosted | e.g. `http://localhost:8000/v1` | e.g. `Systran/faster-whisper-large-v3` | free |
 
-When the API falls back to the local model, the bar says **Ready (local model) · Ctrl+V to paste**, and the notification's Retry transcribes through the API again once you've fixed the cause.
+When the API falls back to the local model, Sketchnote's bar shows **Ready (local model) · Ctrl+V to paste**, and **Retry** in the notification tries the API again once you fix the cause.
 
 </details>
 
@@ -147,30 +149,30 @@ Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The *
 <details>
 <summary>Problems that were more interesting than they look</summary>
 
-- **Matching speech to marks.** Each sentence goes to the mark it overlaps most in time. A sentence is only split where you paused for at least a second, so "this part… this part… and this part" lands on three different circles, while a thought that spans two marks stays whole.
-- **Honest word timings from APIs.** API transcribers stretch each word across the silence around it, which hides those pauses. Sketchnote re-times the API's words against the speech that a local voice-activity model finds in the recording.
-- **Text and an image from one key.** A clipboard reliably holds one thing at a time. So the extension takes over Ctrl+V for a single paste: it pastes the notes, swaps the clipboard to the image and pastes again through a virtual keyboard, then restores normal behaviour.
-- **A portable binary.** Releases are built on Ubuntu 24.04 with whisper.cpp pinned to an AVX2/FMA/F16C baseline instead of the build machine's CPU, so one binary runs on any GNOME 50 machine from the last decade. The cost is about 20% of transcription speed.
-- **Safe self-update.** `update` stages the new binary and extension beside the old ones and swaps them in only when everything is in place. It asks the running service to quit once it's idle, so an update never interrupts a recording or a transcription.
+- **Matching speech to marks.** Each sentence goes to the mark it overlaps most in time. A sentence splits only where you paused for at least a second, so "this part… this part… and this part" lands on three circles while a thought spanning two marks stays whole.
+- **Honest word timings from APIs.** API transcribers stretch words across nearby silence, hiding those pauses. Sketchnote re-times the API's words against speech found by a local voice-activity model.
+- **Text and an image from one key.** A clipboard reliably holds one thing at a time. The extension grabs **Ctrl+V** for a single paste: it pastes the notes, swaps the clipboard to the contact sheet, pastes again via a virtual keyboard, and restores normal behaviour.
+- **A portable binary.** Releases build on Ubuntu 24.04 with `whisper.cpp` pinned to an AVX2/FMA/F16C baseline rather than the build machine's CPU, so one binary runs on any GNOME 50 machine from the last decade at a cost of about 20% of transcription speed.
+- **Safe self-update.** `sketchnote update` stages the new binary and extension beside the old ones and swaps them in only once ready. It asks the service to quit when idle so an update never interrupts a capture or transcription.
 
 </details>
 
 <details>
 <summary>What's in a capture's folder</summary>
 
-Each capture is kept for a day in `~/.local/share/sketchnote/captures/`, in case your agent needs more than the paste.
+Captures are kept for a day in `~/.local/share/sketchnote/captures/`, in case your agent needs more than the paste.
 
 | File | Contents |
 |---|---|
-| `summary.md` | The notes, pasted by Ctrl+V or Alt+Shift+V |
+| `summary.md` | Notes pasted by Ctrl+V or Alt+Shift+V |
 | `contact-sheet.png` | Cropped keyframes in rows of two, in note order, with number badges |
 | `frames/frame-NN.png` | One keyframe per mark, cropped to the activity, annotations burned in |
-| `frames-full/frame-NN.png` | The same keyframes uncropped |
+| `frames-full/frame-NN.png` | Same keyframes uncropped |
 | `shots/shot-NNN.png` | Raw screen snapshots taken at each mark |
 | `audio.wav` | Microphone, 16 kHz mono |
-| `sketchnote.json` | Timings, strokes, clicks, pins, target window, word timestamps and marks |
+| `sketchnote.json` | Timings, strokes, clicks, pins, target window, word timestamps, and marks |
 | `finish.json` | What the extension sent on Finish, so a failed build can be retried |
-| `error.txt` | Only after a failed build: the full error behind the notification |
+| `error.txt` | Present only after a failed build: full error behind the notification |
 
 </details>
 
@@ -179,14 +181,14 @@ Each capture is kept for a day in `~/.local/share/sketchnote/captures/`, in case
 
 | Path | Role |
 |---|---|
-| `extension/sketchnote@local/extension.js` | Hotkeys, ink, pill, pins, clicks, snapshots, recent captures, paste |
+| `extension/sketchnote@local/extension.js` | Shortcuts, live ink, Sketchnote's bar, pins, clicks, snapshots, recent captures, paste |
 | `src/service.rs` | D-Bus service: mic recording, capture lifecycle, retention |
 | `src/notes.rs` | Events into marks, speech assigned to marks, `summary.md` |
-| `src/transcribe.rs` · `src/api.rs` | whisper.cpp with DTW word timestamps and voice-activity re-timing · the API client |
+| `src/transcribe.rs` · `src/api.rs` | `whisper.cpp` with DTW word timestamps and voice-activity re-timing · API client |
 | `src/bundle.rs` · `src/media.rs` · `src/draw.rs` | Bundle assembly, mic recording, keyframes, crops, contact sheet |
 | `src/setup.rs` · `src/update.rs` | First-run setup · self-update |
-| `site/` | The landing page, hosted on Cloudflare (`npx wrangler deploy`) |
-| `docs/demo-video/` | The scripts that film the app for the landing page |
+| `site/` | Landing page, hosted on Cloudflare (`npx wrangler deploy`) |
+| `docs/demo-video/` | Scripts that film the app for the landing page |
 
 </details>
 
@@ -195,29 +197,29 @@ Each capture is kept for a day in `~/.local/share/sketchnote/captures/`, in case
 
 These are the simplest options, picked deliberately.
 
-- **Hotkeys** live in `[shortcuts]` in `~/.config/sketchnote/config.toml` (accepting either `"Alt+Shift+S"` or `"<Alt><Shift>s"`, empty string to disable) and reload live when the file changes. There's no settings UI.
-- **Whole screen only.** A capture records all monitors as one image, so you can switch apps freely. There's no area or window mode; the contact sheet already crops each keyframe around your marks.
-- **Marks.** Every stroke and pin is a numbered mark. A click is numbered only if something you said lands on it; otherwise it's an unnumbered `[clicked]` line with no keyframe, unless the capture has only clicks and none were spoken about. Words before the first mark go to #1. Without punctuation, words are split at marks by time. With no marks at all, the whole capture becomes one note on the last frame.
-- **Tags.** Clicks are tagged `[clicked]` and pins `[pin]`. `summary.md` has no header, because the image is pasted alongside it; the target app and window are in `sketchnote.json`.
-- **Pins** are red dots that fade like strokes. They show no number while recording, because numbers are only final once the notes are built.
-- **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on the pill or top bar aren't logged.
-- **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you scroll, switch windows or leave Draw mode). In Interact mode they fade out completely. Snapshots are taken as a stroke or pin begins and 0.1 s after a plain click so menus can open. The ink on screen is left out of them, so each picture shows only its own mark. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
-- **Paste.** The two pastes are 0.4 s apart. Alt+Shift+V waits until Alt and Shift are released, otherwise the app would see Ctrl+Alt+Shift+V.
-- **Silence.** Before transcribing on your computer, the voice detector listens for any speech at all. If there is none, transcription is skipped and the notes are just the marks, so a capture made without talking is ready in about a second.
-- **Esc and Ctrl+Z** are grabbed globally, but only while a capture runs.
+- **Shortcuts** live under `[shortcuts]` in `~/.config/sketchnote/config.toml` (accepting `"Alt+Shift+S"`, `"<Alt><Shift>s"`, or `""` to disable) and reload live when the file changes. There is no settings UI.
+- **Whole screen only.** A capture records all monitors as one image so you can switch apps freely. There is no area or window mode because the contact sheet already crops each keyframe around your marks.
+- **Marks.** Every stroke and pin is a numbered mark. A click is numbered only if speech lands on it; otherwise it is an unnumbered `[clicked]` line with no keyframe, unless the capture has only silent clicks. Words before the first mark go to #1. Without punctuation, words split at marks by time. With no marks at all, the whole capture becomes one note on the last frame.
+- **Tags.** Clicks are tagged `[clicked]` and pins `[pin]`. `summary.md` has no header because the image is pasted beside it; target app and window live in `sketchnote.json`.
+- **Pins** are red dots that fade like strokes, with no number while recording because numbers are final only once the notes are built.
+- **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on Sketchnote's bar or GNOME's top bar are ignored.
+- **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you scroll, switch windows, or leave Draw mode). In Interact mode they fade out completely. Snapshots are taken as a stroke or pin begins and 0.1 s after a plain click so menus can open, with live ink hidden so each picture shows only its own mark. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
+- **Paste.** The two pastes are 0.4 s apart. **Alt+Shift+V** waits until Alt and Shift are released so the app doesn't see Ctrl+Alt+Shift+V.
+- **Silence.** Before local transcription, the voice detector checks for speech. If there is none, transcription is skipped and the notes contain only the marks, finishing in about a second.
+- **Esc and Ctrl+Z** are grabbed globally only while a capture runs.
 
 </details>
 
 <details>
 <summary>Known limitations</summary>
 
-- **Shift is reserved while in Interact mode.** While Draw mode is off and Shift is held, clicks, drags and keys go to Sketchnote so Shift+drag draws cleanly on a touchpad. Use Draw mode (default on) when you don't want to hold Shift.
-- **Snapshots include Sketchnote's own UI.** GNOME's stage screenshot captures Shell actors, so raw snapshots include the pill and edge glow (but not the ink). Keyframe crops avoid the pill and the glow where they can, and marks are drawn crisply on top.
-- **A click right after scrolling can reach the app.** Draw mode lets scrolls through by stepping aside until the pointer moves, or for half a second. A click in that moment without moving first goes to the app instead of dropping a pin.
-- **The pill sits on the primary monitor.**
-- **Clicks are polled every 10 ms**, so a press shorter than that could be missed.
+- **Shift is reserved in Interact mode.** While Draw mode is off and Shift is held, clicks, drags, and keys go to Sketchnote so Shift+drag draws cleanly on a touchpad. Use Draw mode (default on) when you don't want to hold Shift.
+- **Snapshots include Sketchnote's UI.** GNOME's stage screenshot captures Shell actors, so raw snapshots include Sketchnote's bar and edge glow (not the ink). Keyframe crops avoid the bar and glow where they can, and marks are drawn cleanly on top.
+- **A click right after scrolling can reach the app.** Draw mode lets scrolls through by stepping aside until the pointer moves, or for half a second. Clicking in that moment without moving first reaches the app instead of dropping a pin.
+- **Sketchnote's bar sits on the primary monitor.**
+- **Clicks are polled every 10 ms**, so a shorter press can be missed.
 - **English only.** Auto-detection was slower and sometimes picked the wrong language.
-- **Heavy work runs niced.** Building runs at nice 10, and transcription uses half the cores, so the desktop stays responsive.
+- **Heavy work runs niced.** Building runs at nice 10, and transcription uses half the CPU cores so the desktop stays responsive.
 
 </details>
 
