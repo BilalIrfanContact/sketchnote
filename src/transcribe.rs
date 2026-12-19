@@ -164,7 +164,11 @@ pub fn download(model: &Model) -> Result<()> {
 /// The stretches of a 16 kHz mono s16 WAV where someone is speaking, as (start, end)
 /// seconds, found by the voice detector.
 pub fn speech(wav: &Path) -> Result<Vec<(f64, f64)>> {
-    let audio = read_wav(wav)?;
+    speech_in(&read_wav(wav)?)
+}
+
+/// `speech`, for audio that's already read.
+fn speech_in(audio: &[f32]) -> Result<Vec<(f64, f64)>> {
     let vad = models_dir().join(VAD_MODEL);
     if !vad.exists() {
         Err(Fix(
@@ -173,7 +177,7 @@ pub fn speech(wav: &Path) -> Result<Vec<(f64, f64)>> {
     }
     whisper_rs::install_logging_hooks();
     let mut ctx = WhisperVadContext::new(vad.to_str().context("VAD model path")?, WhisperVadContextParams::new())?;
-    let found = ctx.segments_from_samples(WhisperVadParams::new(), &audio)?;
+    let found = ctx.segments_from_samples(WhisperVadParams::new(), audio)?;
     let secs = |cs: Option<f32>| cs.unwrap_or(0.0) as f64 / 100.0; // centiseconds -> s
     Ok((0..found.num_segments())
         .map(|i| (secs(found.get_segment_start_timestamp(i)), secs(found.get_segment_end_timestamp(i))))
