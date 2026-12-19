@@ -133,3 +133,50 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .pen { display: none; fill: none; stroke: currentColor; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
 .drawing .pen { display: block; }
 .drawing .shape { visibility: hidden; }
+
+@media (max-width: 980px) {
+  .open { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .say { gap: 26px; padding-bottom: 30px; }
+  h1 { font-size: min(10.6vw, 80px); }
+  .press { height: 660px; }
+  .film, .sheet, .recent, .speed, .privacy div, .controls dl, .install { grid-template-columns: minmax(0, 1fr); }
+  .recent img { justify-self: start; }
+  .film { padding-block: var(--gap); }
+  .play { display: flex; margin-top: 24px; }
+  .play button { min-width: 160px; }
+}
+
+@media (max-width: 1240px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  body { font-size: 18px; }
+  .nav .wide { display: none; }
+  .keys { margin-inline: -90px; transform: rotate(-5deg) scale(.66); transform-origin: 50% 100%; }
+  .paper { bottom: 150px; }
+  .screen { margin-inline: calc(var(--pad) * -1); border-radius: 0; }
+  .screen video { aspect-ratio: 1016 / 900; }     /* demo-phone.mp4's shape */
+  video::cue { font-size: 17px; }
+  .play button { flex: 1 1 auto; min-width: 0; padding: 0 12px; }
+  .phases { font-size: 14px; }
+  .cards { gap: 22px 14px; }
+  .cards li { display: block; }
+  .cards p { margin-top: 10px; font-size: 16px; }
+  .controls dl div { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .controls dt { font-size: 18px; }
+  .controls dd { font-size: 18px; text-align: left; }
+  .cmd { padding-left: 14px; }
+  .cmd code, .install .cmd code { font-size: 13px; }
+  .cmd button { min-width: 78px; }
+}
+
+@media (max-width: 360px) {
+  .cmd { flex-direction: column; align-items: stretch; width: 100%; padding: 14px 10px 10px; }
+  .phases { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition-duration: .01s !important; }
+}
