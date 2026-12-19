@@ -1,12 +1,12 @@
 # Sketchnote anatomy
 
-The studio explains how one capture becomes a paste. The extension directs the set, GNOME Screencast is the camera, pw-record records the microphone, and the Rust service edits in the back room. Installation, setup and updates are outside this drawing.
+The studio explains how one capture becomes a paste. The extension directs the set, GNOME Shell's screenshot call is the camera, pw-record records the microphone, and the Rust service edits in the back room. Installation, setup and updates are outside this drawing.
 
 ## Browse
 
 Open `sketchnote-light.html` or `sketchnote.html`. Both work offline. Hover or focus a part to inspect it. Seven step buttons follow Start → Record → Draw → Finish → Build → Ready → Paste. Local model, API and API fails select the transcription route. Arrow keys change steps. Reduced-motion preferences stop autoplay.
 
-`sketchnote-tour-light.html` is the README animation's labeled version. Eleven callouts connect each prop to its real component, one at a time. Each stop lasts 2.8 seconds, including a short entrance and exit, for a 30.8-second loop. The sequence explains responsibilities, not measured processing time or strictly serial execution. The exported tour shows local transcription; the interactive page also explains the optional API route.
+`sketchnote-tour-light.html` is the README animation's labeled version. Twelve callouts connect each prop to its real component, one at a time. Each stop lasts 2.8 seconds, including a short entrance and exit, for a 33.6-second loop. The sequence explains responsibilities, not measured processing time or strictly serial execution. The exported tour shows local transcription; the interactive page also explains the optional API route.
 
 ## Rebuild
 

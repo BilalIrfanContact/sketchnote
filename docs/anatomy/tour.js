@@ -1,20 +1,20 @@
 // Labeled tour for the README GIF: one stop at a time, a callout pops up beside the
-// prop and translates the analogy ("Camera → GNOME Screencast"), with a short leader
+// prop and translates the analogy ("Camera → Shell.Screenshot"), with a short leader
 // from a dot on the prop to the card. Positions are in SVG units (1000 × 640).
 // The exporter calls window.sketchnoteTour.seek(t) per frame; nothing reads the clock.
 (() => {
   // [part, scene step, scene from, scene to, title, detail, dot on the prop, card corner]
   const stops = [
     ['director', 'start', 0.1, 1.0, 'Director → GNOME Shell extension', 'Alt+Shift+S starts a capture from any app.', [300, 196], [36, 64]],
-    ['screen', 'draw', 0.1, 3.0, 'Film set → your desktop', 'Talk, and hold Shift to circle what you mean.', [470, 96], [584, 46]],
-    ['camera', 'record', 0.0, 2.5, 'Camera → GNOME Screencast', 'Films the whole screen, with no sharing prompt.', [434, 214], [36, 64]],
+    ['screen', 'draw', 0.1, 3.0, 'Film set → your desktop', 'Talk, and drag to circle what you mean.', [470, 96], [584, 46]],
+    ['camera', 'draw', 0.2, 1.8, 'Camera → Shell.Screenshot', 'Takes a picture at every mark, with no sharing prompt.', [434, 214], [36, 64]],
     ['mic', 'record', 0.0, 2.5, 'Microphone → pw-record', 'Records your voice from the first second.', [352, 178], [36, 64]],
     ['dbus', 'finish', 0.0, 2.6, 'Walkie-talkie → D-Bus', 'The one line between the extension and the service.', [342, 214], [36, 330]],
-    ['service', 'build', 0.0, 0.8, 'Editing room → the Rust service', 'Turns the recording into notes and frames.', [700, 262], [584, 46]],
-    ['ffmpeg', 'build', 0.8, 2.2, 'Film lab → ffmpeg', 'Converts the video and pulls a frame per mark.', [652, 268], [584, 46]],
+    ['service', 'build', 0.0, 0.8, 'Editing room → the Rust service', 'Turns your voice and pictures into notes.', [700, 262], [584, 46]],
     ['whisper', 'build', 2.5, 5.7, 'Stenographer → whisper.cpp', 'Transcribes on your CPU, timing every word.', [598, 318], [300, 528]],
     ['vad', 'build', 2.2, 2.5, 'Silence marker → voice detector', 'Finds your pauses, so sentences split between marks.', [680, 348], [470, 528]],
     ['api', 'build', 3.0, 3.0, 'Outside booth → transcription API', 'Optional and faster; only the mic audio leaves.', [780, 400], [470, 528]],
+    ['photolab', 'build', 4.6, 5.2, 'Photo lab → keyframes', 'Draws each mark on its picture and crops to it.', [652, 268], [584, 46]],
     ['bundle', 'ready', 1.0, 2.8, 'Delivery box → the capture bundle', 'Numbered notes and a contact sheet of cropped frames.', [602, 384], [250, 528]],
     ['clipboard', 'paste', 0.0, 3.3, 'Clipboard → one Ctrl+V', 'Pastes the notes, then the frames, into your agent.', [333, 200], [36, 64]],
   ];

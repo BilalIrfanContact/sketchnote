@@ -411,7 +411,7 @@ function filmLab() {
   // Output reel at the right end.
   o.push(reelY(330, 40, topZ + 9, 7.4, 2.2, "lab"));
   o.push(box(326, 38.6, 8, 3, topZ, 2, { tone: "mid", r: 0.6 }));
-  return part("ffmpeg", o.join(""));
+  return part("photolab", o.join(""));
 }
 
 function enlarger() {
@@ -424,7 +424,7 @@ function enlarger() {
   o.push(box(352, 22, 14, 14, 40, 12, { tone: "hi", r: 1.6, steps: 4 }));
   o.push(cyl(359, 29, 3.4, 36, 4, { tone: "mid", steps: 22 }));
   o.push(`<g class="sn-flash">${cyl(359, 29, 2.2, 35.6, 0.4, { tone: "hi", steps: 18 })}</g>`);
-  return part("ffmpeg", o.join(""));
+  return part("photolab", o.join(""));
 }
 
 function stenographer() {
@@ -516,10 +516,10 @@ function bundleBox() {
   // contact-sheet.png: the photo sheet.
   inside.push(item("b-sheet", "build@5.3 ready paste", box(410, 178, 15, 0.6, zz, 27, { tone: "hi", r: 0.2, bevel: 0 }) + onY(178.6, [0, 1, 2, 3, 4, 5].map((i) => { const x = 411.4 + (i % 2) * 6.4; const z = zz + 25.2 - Math.floor(i / 2) * 6; return `<path class="sn-photo" d="${yRect(x, z - 5, x + 5.6, z, 0.2)}"/>`; }).join("") + `<path class="iso-line" data-tone="red" d="M413 ${-(zz + 22.6)}a1.4 1 0 1 0 2.8 0a1.4 1 0 1 0 -2.8 0"/>`)));
   // The two raw tapes.
-  inside.push(item("b-mp4", "build@1.8 ready paste", reelY(400, 192, zz + 9.6, 9, 2, "none")));
+  inside.push(item("b-shots", "draw@0.2 finish build ready paste", reelY(400, 192, zz + 9.6, 9, 2, "none")));
   inside.push(item("b-wav", "start@1.3 record draw finish build ready paste", reelY(422, 196, zz + 8, 7.6, 2, "none")));
   // frames/: the folder of stills.
-  inside.push(item("b-frames", "build@3.0 ready paste", box(426, 186, 10, 1.6, zz, 20, { tone: "mid", r: 0.3, bevel: 0 }) + box(428, 186, 4, 1.6, zz + 20, 1.6, { tone: "mid", r: 0.3, bevel: 0 })));
+  inside.push(item("b-frames", "build@4.8 ready paste", box(426, 186, 10, 1.6, zz, 20, { tone: "mid", r: 0.3, bevel: 0 }) + box(428, 186, 4, 1.6, zz + 20, 1.6, { tone: "mid", r: 0.3, bevel: 0 })));
   inside.push(box(B.x0, B.y1 - 1, B.x1 - B.x0, 1, Z + 0.8, B.h, { tone: "mid", r: 0.2, bevel: 0 }));
   inside.push(box(B.x1 - 1, B.y0, 1, B.y1 - B.y0, Z + 0.8, B.h, { tone: "mid", r: 0.2, bevel: 0 }));
   inside.push(onY(B.y1, L(`M${B.x0} ${-(Z + 0.8 + B.h * 0.5)}H${B.x1}`, { tone: "faint" })));
@@ -617,7 +617,7 @@ const svg = k.figureSvg({
   width: WIDTH,
   height: tour ? 640 : HEIGHT,
   label:
-    "An isometric model of Sketchnote. On the large studio board, a screen stands on set with a red edge glow, a status pill and a red ink loop; in front of it, the director's console (the GNOME Shell extension) with its hotkeys, a clipboard and a walkie-talkie, a director's chair, GNOME's own camera on a tripod and a boom microphone. Cables run through a door into the editing room (the sketchnote service) with a film lab and enlarger (ffmpeg), a stenographer's desk with a stopwatch (the Whisper speech model), a strip recorder marking silences (the voice detector), a tape recorder (pw-record), a walkie-talkie (D-Bus) and the delivery box (the bundle). An optional API booth stands outside on its own plinth beyond a gate post with the keyring.",
+    "An isometric model of Sketchnote. On the large studio board, a screen stands on set with a red edge glow, a status pill and a red ink loop; in front of it, the director's console (the GNOME Shell extension) with its hotkeys, a clipboard and a walkie-talkie, a director's chair, GNOME's own camera on a tripod and a boom microphone. Cables run through a door into the editing room (the sketchnote service) with a photo lab and enlarger (the keyframes), a stenographer's desk with a stopwatch (the Whisper speech model), a strip recorder marking silences (the voice detector), a tape recorder (pw-record), a walkie-talkie (D-Bus) and the delivery box (the bundle). An optional API booth stands outside on its own plinth beyond a gate post with the keyring.",
   body,
 });
 
@@ -644,10 +644,10 @@ const page = css + k.plateHtml({
   keys: [
     { mark: "lit", label: "The part doing the work in this step" },
     { mark: "red", label: "Live ink, the edge glow and the recording lamp" },
-    { mark: "edge", label: "Cables: D-Bus, mic, footage and the API line" },
+    { mark: "edge", label: "Cables: D-Bus, mic, pictures and the API line" },
   ],
   caption:
-    "The GNOME Shell extension directs on set and asks GNOME Screencast to film the screen. The Rust service records the microphone with pw-record, then uses ffmpeg, Whisper and Silero to turn speech and marks into notes and annotated frames. D-Bus connects the two halves. Ctrl+V delivers the notes and contact sheet together. Only microphone audio can go to the optional API booth outside the studio.",
+    "The GNOME Shell extension directs on set and takes a picture of the screen at every mark. The Rust service records the microphone with pw-record, then uses Whisper and Silero to turn speech into notes, and draws each mark onto its picture. D-Bus connects the two halves. Ctrl+V delivers the notes and contact sheet together. Only microphone audio can go to the optional API booth outside the studio.",
   body: `<div class="sn-stage" tabindex="0" role="group" aria-label="Sketchnote anatomy. Hover or focus a part to read about it; the step buttons play each stage.">${svg}</div>${panel}`,
 });
 
