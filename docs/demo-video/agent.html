@@ -1,17 +1,55 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Your coding agent</title>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Your coding agent</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e8e9ea'/><path d='m9 10 6 6-6 6M17 22h7' fill='none' stroke='%23191a1c' stroke-width='3'/></svg>">
+<!-- A plain chat box with nothing to do with Sketchnote: it only takes ordinary pasted text and
+     images. Enter posts the message. -->
 <style>
-/* A plain chat box with nothing to do with Sketchnote: it only takes ordinary pasted text and images. */
-*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#1a1b1e;color:#eceded;font:18px/1.5 system-ui,sans-serif;overflow:hidden}
-#log{flex:1;padding:26px 30px;display:flex;flex-direction:column;justify-content:flex-end;min-height:0}
-.msg{background:#2b2d32;border-radius:16px;padding:20px 22px}.msg pre,#text{margin:0;white-space:pre-wrap;font:17px/1.55 ui-monospace,"DejaVu Sans Mono",monospace}.msg img{display:block;max-width:100%;max-height:520px;margin-top:16px;border-radius:8px}
-#box{margin:0 30px 28px;padding:18px 20px;border:1.5px solid #54575e;border-radius:16px;background:#232428}#box:focus-within{border-color:#9aa0aa}
-#text{display:block;width:100%;min-height:30px;border:0;outline:0;background:none;color:inherit;resize:none;overflow:hidden}#text::placeholder{color:#9a9da5;font-family:system-ui,sans-serif;font-size:18px}
-#att:not(:empty){margin-top:14px}#att img{height:190px;border-radius:8px;display:block}
+* { box-sizing: border-box; margin: 0; }
+body { height: 100vh; display: flex; flex-direction: column; background: #191a1c; color: #e8e9ea; font: 17px/1.5 system-ui, sans-serif; overflow: hidden; }
+#log { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 22px; padding: 30px 32px 24px; overflow: hidden; }
+.msg { align-self: flex-end; max-width: 100%; padding: 14px 18px; border-radius: 16px; background: #303236; }
+.reply { max-width: 34em; color: #d3d5d8; }
+.reply p + p { margin-top: 10px; }
+.reply code { padding: 2px 6px; border-radius: 5px; background: #303236; font: 15px ui-monospace, "DejaVu Sans Mono", monospace; }
+.msg pre, #text { margin: 0; white-space: pre-wrap; font: 16px/1.6 ui-monospace, "DejaVu Sans Mono", monospace; }
+.msg img { display: block; max-width: 100%; max-height: 400px; margin-top: 14px; border-radius: 8px; }
+#box { margin: 0 32px 28px; padding: 18px 20px; border: 1px solid #505359; border-radius: 16px; background: #232427; }
+#box:focus-within { border-color: #8d929b; }
+#text { display: block; width: 100%; min-height: 26px; border: 0; outline: 0; background: none; color: inherit; resize: none; overflow: hidden; }
+#text::placeholder { color: #9a9da5; font: 17px/1.5 system-ui, sans-serif; }
+#att:not(:empty) { margin-top: 14px; }
+#att img { display: block; height: 170px; border-radius: 8px; }
 </style>
-<div id="log"></div><div id="box"><textarea id="text" rows="1" placeholder="Message your agent"></textarea><div id="att"></div></div>
+<div id="log">
+  <div class="msg">Build the checkout page for Tidewater Prints.</div>
+  <div class="reply"><p>Done. It’s running at <code>localhost:5173/checkout</code>.</p><p>The page has the delivery form, card payment and an order summary with both prints. Have a look and tell me what to change.</p></div>
+</div>
+<div id="box"><textarea id="text" rows="1" placeholder="Reply"></textarea><div id="att"></div></div>
 <script>
-const text=document.getElementById('text'),att=document.getElementById('att'),fit=()=>{text.style.height='auto';text.style.height=text.scrollHeight+'px'};
-text.addEventListener('input',fit);
-text.addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(!f)return;e.preventDefault();const i=new Image;i.src=URL.createObjectURL(f);att.replaceChildren(i)});
-text.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.shiftKey)return;e.preventDefault();const m=document.createElement('div');m.className='msg';const p=document.createElement('pre');p.textContent=text.value.trim();m.append(p,...att.children);document.getElementById('log').append(m);text.value='';fit()});
-</script></html>
+const text = document.getElementById('text'), att = document.getElementById('att'), log = document.getElementById('log');
+const fit = () => { text.style.height = 'auto'; text.style.height = text.scrollHeight + 'px'; };
+text.addEventListener('input', fit);
+text.addEventListener('paste', (e) => {
+  const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+  if (!file) return;
+  e.preventDefault();
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  att.replaceChildren(img);
+});
+text.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  e.preventDefault();
+  const msg = document.createElement('div'), notes = document.createElement('pre');
+  msg.className = 'msg';
+  notes.textContent = text.value.trim();
+  msg.append(notes, ...att.children);
+  log.append(msg);
+  log.scrollTop = log.scrollHeight;
+  text.value = '';
+  fit();
+});
+</script>
+</html>
