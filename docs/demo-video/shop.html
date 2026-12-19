@@ -1,18 +1,61 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Tidewater Prints</title>
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Checkout · Tidewater Prints</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2317365c'/><path d='M4 24 16 8l12 16z' fill='%23fff'/></svg>">
+<!-- A made-up shop with three mistakes on purpose: the total is $10 too high, the order button
+     runs off the right edge, and the address labels overlap. Shown 800 px wide in the film. -->
 <style>
-/* A made-up shop with three faults on purpose: the total, the cut-off button, the overlapping labels. */
-*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#17211c;font:18px/1.4 system-ui,sans-serif;overflow:hidden;height:100vh}
-header{display:flex;justify-content:space-between;padding:20px 40px;background:#fff;border-bottom:1px solid #dbe3de}header b{font-size:20px}header span{color:#55635b}
-main{padding:32px 40px}h1{margin:0 0 18px;font-size:34px;letter-spacing:-.02em}h2{margin:26px 0 12px;font-size:19px}
-.row{display:flex;align-items:center;gap:18px;padding:10px 0}.row span{flex:1}.row small{display:block;color:#55635b;font-size:15px}
-.field{position:relative;height:56px;border:1.5px solid #a9b7af;border-radius:8px;background:#fff;width:440px}.field i{position:absolute;top:15px;font-style:normal;color:#3d4a43}
-.sum{display:flex;justify-content:space-between;align-items:baseline;margin-top:30px;padding-top:26px;border-top:1.5px solid #cfd9d3;font-size:22px;font-weight:600}.sum b{font-size:38px;letter-spacing:-.02em;margin-right:40px}
-.pay{position:relative;left:66%;width:74%;margin-top:34px;padding:17px;border-radius:9px;background:#1d6b4f;color:#fff;font-weight:600;font-size:20px;text-align:center}
+@font-face { font-family: "Instrument Sans"; src: url(shop/InstrumentSans.woff2); font-weight: 400 700; }
+* { box-sizing: border-box; margin: 0; }
+body { height: 100vh; overflow: hidden; display: grid; grid-template-columns: 424px 376px; background: #fff; color: #15202b; font: 500 16px/1.4 "Instrument Sans"; }
+form { padding: 30px 32px 0 36px; }
+.shop { margin-bottom: 30px; color: #17365c; font-size: 24px; font-weight: 700; letter-spacing: -.035em; }
+h1 { margin-bottom: 18px; font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.1; }
+h2 { margin: 26px 0 12px; font-size: 19px; font-weight: 650; letter-spacing: -.015em; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label { display: block; min-width: 0; margin-bottom: 14px; font-size: 14px; color: #4b5967; white-space: nowrap; }
+label b { display: block; height: 44px; margin-top: 5px; padding: 0 13px; overflow: hidden; border: 1px solid #b9c3cc; border-radius: 7px; background: #fff; color: #15202b; font-size: 16px; font-weight: 500; line-height: 42px; }
+.ship { border: 1px solid #b9c3cc; border-radius: 7px; }
+.ship p { display: flex; align-items: center; gap: 11px; height: 46px; padding: 0 14px; }
+.ship p + p { border-top: 1px solid #dce2e7; }
+.ship span { margin-left: auto; }
+.ship i { width: 18px; height: 18px; border: 1.5px solid #8795a1; border-radius: 50%; }
+.ship .on i { border: 5.5px solid #17365c; }
+.card { display: flex; align-items: center; gap: 10px; }
+.card svg { margin-left: auto; }
+aside { overflow: hidden; padding: 34px 36px 0 32px; background: #e9eff3; }
+aside h2 { margin: 0 0 20px; }
+.item { display: grid; grid-template-columns: 138px 1fr; gap: 16px; margin-bottom: 18px; }
+.item img { display: block; width: 138px; height: 92px; border: 5px solid #fff; object-fit: cover; box-shadow: 0 1px 3px #15202b40; }
+.item strong { display: block; padding-top: 4px; font-weight: 650; line-height: 1.25; }
+.item small { display: block; color: #4b5967; font-size: 14px; }
+.item em { display: block; margin-top: 7px; font-style: normal; }
+.line { display: flex; justify-content: space-between; padding: 5px 0; }
+.line:first-of-type { margin-top: 26px; padding-top: 20px; border-top: 1px solid #c3ced6; }
+.total { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 34px; font-size: 20px; font-weight: 650; }
+.total b { font-size: 38px; font-weight: 700; letter-spacing: -.04em; }
+.pay { width: 640px; height: 58px; border-radius: 8px; background: #17365c; color: #fff; font-size: 19px; font-weight: 650; line-height: 58px; text-align: center; }
 </style>
-<header><b>Tidewater Prints</b><span>Bag, 2 items</span></header>
-<main><h1>Checkout</h1>
-<div class="row"><svg width="66" height="66" viewBox="0 0 66 66"><rect width="66" height="66" rx="8" fill="#f2c9a0"/><path d="M0 42q16-9 33 0t33 0v16a8 8 0 0 1-8 8H8a8 8 0 0 1-8-8z" fill="#2b6f86"/><circle cx="45" cy="20" r="9" fill="#e7743c"/></svg><span>Harbour print<small>30 × 40 cm</small></span>$24.00</div>
-<div class="row"><svg width="66" height="66" viewBox="0 0 66 66"><rect width="66" height="66" rx="8" fill="#21384f"/><path d="M28 56l3-32h6l3 32z" fill="#fff"/><path d="M29 24h10v-7H29z" fill="#f5d04c"/><path d="M39 17l27-8v18z" fill="#f5d04c" opacity=".5"/></svg><span>Lighthouse print<small>21 × 30 cm</small></span>$18.00</div>
-<h2>Where should we send it?</h2>
-<div class="field"><i style="left:18px">Street address</i><i style="left:88px">Town or city</i></div>
-<div class="sum"><span>Total</span><b>$52.00</b></div><div class="pay">Place order</div></main></html>
+<form>
+  <div class="shop">Tidewater Prints</div>
+  <h1>Checkout</h1>
+  <label>Email<b>june@example.com</b></label>
+  <label>Full name<b>June Okafor</b></label>
+  <div class="row"><label>Street address, flat or building number<b>214 Harbor Street</b></label><label>Town or city<b>Astoria</b></label></div>
+  <div class="row"><label>State<b>Oregon</b></label><label>ZIP code<b>97103</b></label></div>
+  <h2>Delivery</h2>
+  <div class="ship"><p class="on"><i></i>Standard, 3 to 5 days<span>Free</span></p><p><i></i>Next day<span>$9.00</span></p></div>
+  <h2>Payment</h2>
+  <label>Card number<b class="card">4242 4242 4242 4242<svg width="30" height="20" viewBox="0 0 30 20"><rect width="30" height="20" rx="3" fill="#17365c"/><path d="M0 5h30v4H0z" fill="#8fa6bb"/></svg></b></label>
+</form>
+<aside>
+  <h2>Your order</h2>
+  <div class="item"><img src="shop/fuji.jpg" alt=""><div><strong>South Wind, Clear Sky</strong><small>Hokusai, 30 × 20 cm</small><em>$24.00</em></div></div>
+  <div class="item"><img src="shop/snow.jpg" alt=""><div><strong>Evening Snow</strong><small>Hiroshige, 24 × 16 cm</small><em>$18.00</em></div></div>
+  <p class="line"><span>2 prints</span><span>$42.00</span></p>
+  <p class="line"><span>Delivery</span><span>Free</span></p>
+  <p class="total"><span>Total</span><b>$52.00</b></p>
+  <div class="pay">Place order</div>
+</aside>
+</html>
