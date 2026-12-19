@@ -17,14 +17,24 @@ press.querySelector(".keys").addEventListener("click", pressKeys);
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && !e.repeat) pressKeys();
 });
+
+// Run `start` once, when at least this share of `el` is on screen.
+function whenSeen(el, share, start) {
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    start();
+  }, { threshold: share }).observe(el);
+}
+
 if (reduceMotion) openPaper();
 else setTimeout(pressKeys, 900);
 
 // Film: plays the first time it's in view. The strip under it follows the video's clock
 // and moves it too. The host can't send part of a file, which Safari needs to play a video and
 // every browser needs to skip around in one, so the whole film (under 400 KB) is fetched first.
-const screen = document.querySelector(".screen");
-const film = screen.querySelector("video");
+const section = document.querySelector(".film");
+const film = section.querySelector("video");
 const strip = document.querySelector(".strip");
 const slider = strip.querySelector("input");
 const timed = document.querySelectorAll("[data-at]");   // cards, speech bubbles and their words
@@ -56,13 +66,13 @@ function tick() {
 }
 
 function showState() {
-  pauseButton.textContent = film.ended ? "Play again" : film.paused ? "Play" : "Pause";
-  screen.classList.toggle("playing", !film.paused);
+  pauseButton.setAttribute("aria-label", film.paused ? "Play" : "Pause");
+  section.classList.toggle("playing", !film.paused);
 }
 
 async function play() {
   await load();
-  strip.classList.add("live");     // until now every card shows, for anyone who never plays it
+  section.classList.add("live");     // until now every card shows, for anyone who never plays it
   await film.play();
 }
 
@@ -76,17 +86,11 @@ film.addEventListener("click", toggle);
 slider.addEventListener("input", async () => {
   const t = slider.value;
   await load().catch(() => {});
-  strip.classList.add("live");
+  section.classList.add("live");
   film.currentTime = t;
 });
 
-if (!reduceMotion) {
-  new IntersectionObserver(([entry], observer) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    play().catch(() => {});         // blocked autoplay just leaves the Play button
-  }, { threshold: 0.5 }).observe(film);
-}
+if (!reduceMotion) whenSeen(film, 0.5, () => play().catch(() => {}));   // if blocked, there's the button
 
 // Copy buttons copy the command next to them.
 for (const box of document.querySelectorAll(".cmd")) {
