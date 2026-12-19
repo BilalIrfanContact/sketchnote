@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sketchnote: circle the bug, say what's wrong, paste it to your agent</title>
-  <meta name="description" content="Sketchnote for GNOME records your screen and voice while you draw on it, then pastes timestamped notes and annotated frames into your coding agent with one Ctrl+V.">
+  <meta name="description" content="Sketchnote for GNOME listens while you draw on your screen, then pastes timestamped notes and annotated frames into your coding agent with one Ctrl+V.">
   <meta name="theme-color" content="#0b0b0c">
   <meta name="color-scheme" content="dark">
   <meta property="og:title" content="Sketchnote: show your coding agent the problem">
@@ -109,7 +109,7 @@
           <div class="step-key"><kbd>Alt</kbd><kbd>Shift</kbd><kbd>S</kbd></div>
           <div>
             <h3>Talk and draw</h3>
-            <p>Start a capture and explain the problem out loud. Hold Shift and drag to circle what you mean, or just click on it.</p>
+            <p>Start a capture and explain the problem out loud. Drag to circle what you mean, or tap to drop a pin on it. Scrolling still works while you draw.</p>
           </div>
         </li>
         <li>
@@ -132,7 +132,7 @@
     <section class="output">
       <div class="output-copy">
         <h2>Plain notes an agent can act on</h2>
-        <p>Timestamped, numbered to match the frames, and short enough to read at a glance. The full bundle, with the recording and word timings, stays in a folder if the agent needs more.</p>
+        <p>Timestamped, numbered to match the frames, and short enough to read at a glance. The full bundle, with the uncropped pictures, your audio and word timings, stays in a folder if the agent needs more.</p>
       </div>
       <pre class="summary"><code><span class="k">- #1</span> <span class="t">(0:04)</span> “This footer has too much text, let's cut it down.”
 <span class="k">-</span> <span class="t">(0:08)</span> <span class="tag">[clicked]</span>
@@ -141,11 +141,12 @@
     </section>
 
     <section class="controls" aria-labelledby="controls-title">
-      <h2 id="controls-title">Seven keys, nothing to configure</h2>
+      <h2 id="controls-title">Eight controls, nothing to set up first</h2>
       <dl class="keys">
         <div><dt><kbd>Alt</kbd><kbd>Shift</kbd><kbd>S</kbd></dt><dd>Start or finish a capture</dd></div>
-        <div><dt><kbd>Shift</kbd> + drag</dt><dd>Draw</dd></div>
-        <div><dt><kbd>Shift</kbd> + click</dt><dd>Drop a numbered pin</dd></div>
+        <div><dt>Drag</dt><dd>Draw</dd></div>
+        <div><dt>Tap or click</dt><dd>Drop a numbered pin</dd></div>
+        <div><dt><kbd>Alt</kbd><kbd>D</kbd></dt><dd>Switch between drawing and using the app</dd></div>
         <div><dt><kbd>Ctrl</kbd><kbd>Z</kbd></dt><dd>Undo the last mark</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Cancel and discard</dd></div>
         <div><dt><kbd>Ctrl</kbd><kbd>V</kbd></dt><dd>Paste notes and frames</dd></div>
@@ -164,7 +165,7 @@
 
     <section class="install" id="install">
       <h2>Install</h2>
-      <p class="req">Needs GNOME 50 on Wayland, an x86_64 CPU from the last decade, and <code>ffmpeg</code> and <code>pw-record</code>. The installer checks all of it and tells you what's missing.</p>
+      <p class="req">Needs GNOME 50 on Wayland, an x86_64 CPU from the last decade, and <code>pw-record</code>. The installer checks all of it and tells you what's missing.</p>
       <ol class="install-steps">
         <li>
           <p>Install the binary and the GNOME extension into <code>~/.local</code>:</p>
