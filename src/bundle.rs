@@ -47,10 +47,11 @@ pub fn build(dir: &Path) -> Result<Option<String>> {
     let audio_offset = (audio_t0 - t0) / 1e6;
     let duration = (capture.end - t0) / 1e6;
 
-    // Check before transcribing so a pre-logout older extension fails fast without an API call.
+    // Check before transcribing, so this fails fast without an API call. Either no snapshot
+    // could be saved, or an extension from before the last update sent the capture.
     let has_frames = capture.final_frame.is_some() || capture.events.iter().any(|e| e.frame.is_some());
     if !has_frames {
-        Err(Fix("Sketchnote was updated — log out and back in to reload the extension, then try again.".into()))?;
+        Err(Fix("No screen pictures were saved for this capture. Check that the disk isn't full. If Sketchnote was just updated, log out and back in, then capture again.".into()))?;
     }
 
     let (words, warning) = crate::transcribe(&dir.join("audio.wav"))?;
@@ -149,7 +150,7 @@ mod tests {
     }
 
     #[test]
-    fn build_explains_extension_reload_when_capture_has_no_snapshots() {
+    fn build_explains_what_to_do_when_capture_has_no_snapshots() {
         let dir = std::env::temp_dir().join(format!("sketchnote-old-capture-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         // Payload like the pre-snapshot extension used to send.

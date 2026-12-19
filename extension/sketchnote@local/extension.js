@@ -698,17 +698,19 @@ export default class Sketchnote extends Extension {
         }
     }
 
-    // Captures one full-stage PNG into `s.dir/shots/` and returns its relative path, or null.
+    // Captures one full-stage PNG into `s.dir/shots/` and returns its relative path, or null
+    // if that failed (say, the disk is full). Never throws, so Finish always gets to stop the mic.
     async _takeShot(s) {
         await s.ready;
         if (!s.dir || s.cancelled)
             return null;
         const seq = String(++s.shotSeq).padStart(3, '0');
         const rel = `shots/shot-${seq}.png`;
-        GLib.mkdir_with_parents(GLib.build_filenamev([s.dir, 'shots']), 0o755);
-        const file = Gio.File.new_for_path(GLib.build_filenamev([s.dir, rel]));
-        const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
+        let stream = null;
         try {
+            GLib.mkdir_with_parents(GLib.build_filenamev([s.dir, 'shots']), 0o755);
+            stream = Gio.File.new_for_path(GLib.build_filenamev([s.dir, rel]))
+                .replace(null, false, Gio.FileCreateFlags.NONE, null);
             const shoot = () => new Shell.Screenshot().screenshot(true, stream);
             // Earlier marks are only a guide for the user; each picture gets just its own
             // mark, drawn by the service. The Shell grabs the pixels during the call and
@@ -721,7 +723,7 @@ export default class Sketchnote extends Extension {
             return null;
         } finally {
             try {
-                stream.close(null);
+                stream?.close(null);
             } catch {
                 // ignore close errors on an already-failed stream
             }
