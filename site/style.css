@@ -119,7 +119,7 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .privacy div p { margin: 0; }
 .speed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; padding-top: 0; background: #fff; }
 
-/* Install and footer */
+/* Install */
 .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 48px clamp(32px, 6vw, 100px); background: var(--ink); color: #fff; }
 .install h2 { margin-bottom: 28px; }
 .install ol { display: grid; align-content: start; gap: 36px; }
@@ -127,13 +127,6 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .install .cmd { background: #fff; color: var(--ink); }
 .install .cmd code { font-size: 15px; }
 .install kbd { font-size: .85em; box-shadow: 0 4px 0 #8a7c50; }
-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 48px var(--pad); }
-.mark { padding: 8px; border: 0; background: none; }
-.mark svg { display: block; width: clamp(110px, 12vw, 180px); }
-.pen { display: none; fill: none; stroke: currentColor; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
-.drawing .pen { display: block; }
-.drawing .shape { visibility: hidden; }
-
 @media (max-width: 980px) {
   .open { grid-template-columns: minmax(0, 1fr); height: auto; }
   .say { gap: 26px; padding-bottom: 30px; }
