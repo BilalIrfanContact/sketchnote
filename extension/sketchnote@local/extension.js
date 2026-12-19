@@ -7,6 +7,7 @@
 //
 // While capturing:  Draw mode (default on, toggle with Alt+D or the pill's Draw button):
 //                     drag = red stroke, tap/click = numbered pin (one-handed on touchpads)
+//                     scroll = scrolls the app underneath, and clears the marks on screen
 //                   Interact mode (Draw off):
 //                     plain click = passes through to apps and logs a click event
 //                     hold Shift + drag/click = draw stroke / drop pin
@@ -50,6 +51,8 @@ const FADE_TIME = 1.0;         // ...then fades down to a faint ghost over this 
 const GHOST_ALPHA = 0.25;      // faint trail kept on the current view until Finish or view change
 const PIN_MAX_MOVE = 5;        // a Shift+press that moves less than this is a pin
 const POLL_MS = 10;
+const SCROLL_STEP = 10;        // scroll events report tenths of what virtual devices take
+const SCROLL_PASS_MS = 500;    // Draw mode lets scrolls through for this long at a time
 const GLOW_WIDTH = 28;         // px of red fade along each screen edge
 const STATUS_MS = 6000;        // a "Ready" or "Failed" status hides itself after this
 const DOT_STATES = ['starting', 'recording', 'busy', 'ready', 'failed'];
@@ -175,10 +178,12 @@ class Indicator extends PanelMenu.Button {
     }
 });
 
-// Live strokes and pins, drawn above all windows. Finished items fade out.
+// Live strokes and pins, drawn above all windows. Finished ones fade out, or down to a
+// faint trail in Draw mode.
 class Ink {
     constructor() {
         this.items = [];
+        this.keepTrail = false;     // finished marks stay faintly visible (Draw mode)
         this.actor = new St.DrawingArea({reactive: false, x: 0, y: 0,
             width: global.stage.width, height: global.stage.height});
         this.actor.connect('repaint', area => this._paint(area));
@@ -204,8 +209,8 @@ class Ink {
         }
     }
 
-    // Drops finished ghosts when the view changes (window switch or Interact click),
-    // so marks from an earlier screen don't float over a new page.
+    // Drops finished marks when the view changes (window switch, scroll, mode switch or
+    // Interact click), so marks from an earlier screen don't float over a new page.
     clearFinished() {
         this.items = this.items.filter(it => it.doneAt === null);
         this.actor.queue_repaint();
@@ -219,7 +224,7 @@ class Ink {
         cr.setLineWidth(3);
         for (const it of this.items) {
             const fade = it.doneAt === null ? 0 : Math.min(1, Math.max(0, (t - it.doneAt - FADE_HOLD) / FADE_TIME));
-            const alpha = 1 - fade * (1 - GHOST_ALPHA);
+            const alpha = 1 - fade * (1 - (this.keepTrail ? GHOST_ALPHA : 0));
             cr.setSourceRGBA(1, 0.19, 0.19, alpha);
             if (it.points) {
                 if (it.points.length < 2)
@@ -348,6 +353,7 @@ export default class Sketchnote extends Extension {
         this._ui = null;
         this._stroke = null;
         this._drawMode = false;
+        this._scroll = null;        // while Draw mode lets scrolling through, see _passScroll
         this._keys = new Map();     // action id -> handler
         this._indicator = new Indicator(() => this._toggle());
         Main.panel.addToStatusArea(this.uuid, this._indicator);
@@ -364,6 +370,8 @@ export default class Sketchnote extends Extension {
         this._armed = null;         // the capture on the clipboard, while Ctrl+V is ours
         this._keyboard = Clutter.get_default_backend().get_default_seat()
             .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        this._pointer = Clutter.get_default_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
         this._selection = global.display.get_selection();
         this._ownerId = this._selection.connect('owner-changed', (_s, type, source) => {
             if (type === Meta.SelectionType.SELECTION_CLIPBOARD && source !== this._armed?.source)
@@ -402,6 +410,7 @@ export default class Sketchnote extends Extension {
         this._selection.disconnect(this._ownerId);
         this._selection = null;
         this._keyboard = null;
+        this._pointer = null;
         this._ungrabKey(this._pasteLatestKey);
         this._ungrabKey(this._startKey);
         global.display.disconnect(this._accelId);
@@ -855,13 +864,24 @@ export default class Sketchnote extends Extension {
 
     _setDrawMode(on) {
         this._drawMode = on;
+        this._scroll = null;
         if (!this._ui)
             return;
         this._ui.pill.setDrawMode(on);
+        // Interact mode can't see scrolling, so marks made there fade out completely.
+        this._ui.ink.clearFinished();
+        this._ui.ink.keepTrail = on;
         // In Draw mode the catcher stays reactive without a modal stage grab, so the pill,
         // top bar, and Alt+Tab all keep working while clicks/drags over apps draw directly.
         if (!this._grab)
-            this._ui.catcher.reactive = on;
+            this._setCatching(on);
+    }
+
+    // Puts the catcher between the pointer and the apps, or takes it away. The Shell only
+    // looks again at what is under a resting pointer after a relayout, so ask for one.
+    _setCatching(on) {
+        this._ui.catcher.reactive = on;
+        this._ui.catcher.queue_relayout();
     }
 
     // The microphone is recording: red dot, timer, and the red glow around each monitor.
@@ -912,6 +932,7 @@ export default class Sketchnote extends Extension {
         this._ui = null;
         this._stroke = null;
         this._drawMode = false;
+        this._scroll = null;
         this._releaseGrab();
         for (const id of [ui.clock, ui.poll, ui.meter, ui.micCheck])
             if (id)
@@ -932,6 +953,8 @@ export default class Sketchnote extends Extension {
     // active stroke) and logs plain clicks in Interact mode.
     _poll() {
         const [x, y, mods] = global.get_pointer();
+        if (this._scroll)
+            this._pollScroll(x, y);
         const down = (mods & Clutter.ModifierType.BUTTON1_MASK) !== 0;
         const shift = (mods & Clutter.ModifierType.SHIFT_MASK) !== 0;
         // Stage grab only while holding Shift in Interact mode or mid-stroke (so a drag
@@ -954,10 +977,57 @@ export default class Sketchnote extends Extension {
         this._wasDown = down;
     }
 
+    // Draw mode's catcher covers the apps, so it gets their scrolls too. On a scroll it
+    // steps aside, and the app underneath gets the rest directly. Scrolls that arrive
+    // before the app is under the pointer are held and replayed once it is.
+    _passScroll(event) {
+        if (!this._scroll) {
+            const [x, y] = global.get_pointer();
+            this._scroll = {x, y, until: now() + SCROLL_PASS_MS * 1000, held: []};
+            this._ui.ink.clearFinished();
+        }
+        // Every scroll comes twice, as a wheel notch and as a smooth scroll; one is made up.
+        if (event.is_pointer_emulated())
+            return;
+        const time = event.get_time_us();
+        const source = event.get_scroll_source();
+        const direction = event.get_scroll_direction();
+        if (direction !== Clutter.ScrollDirection.SMOOTH) {
+            this._scroll.held.push(p => p.notify_discrete_scroll(time, direction, source));
+        } else {
+            const [dx, dy] = event.get_scroll_delta();
+            const finish = event.get_scroll_finish_flags();
+            this._scroll.held.push(p => p.notify_scroll_continuous(time,
+                dx * SCROLL_STEP, dy * SCROLL_STEP, source, finish));
+        }
+    }
+
+    // The catcher comes back as soon as the pointer moves (to draw), or after a moment.
+    // It can't see scrolls meanwhile; if one is still going, the next event reopens it.
+    _pollScroll(x, y) {
+        const s = this._scroll;
+        if (s.held.length) {
+            // Not in _passScroll: the real event of a pair can come second, and would be lost.
+            if (this._ui.catcher.reactive)
+                this._setCatching(false);
+            // In between, the pointer is over nothing at all.
+            const under = global.stage.get_actor_at_pos(Clutter.PickMode.REACTIVE, x, y);
+            if (under?.has_pointer || now() > s.until)
+                s.held.splice(0).forEach(replay => replay(this._pointer));
+        } else if (now() > s.until || Math.hypot(x - s.x, y - s.y) >= 1) {
+            this._scroll = null;
+            this._setCatching(this._drawMode);
+        }
+    }
+
     _onDrawEvent(event) {
         const type = event.type();
         if (type === Clutter.EventType.KEY_PRESS || type === Clutter.EventType.KEY_RELEASE)
             return Clutter.EVENT_STOP;      // keys typed with Shift held: keep them from apps
+        if (type === Clutter.EventType.SCROLL && this._drawMode && !this._stroke) {
+            this._passScroll(event);
+            return Clutter.EVENT_STOP;
+        }
         const [x, y] = event.get_coords();
         if (type === Clutter.EventType.BUTTON_PRESS && event.get_button() === 1) {
             // Snapshot right as drawing starts, before any live ink is painted on screen.
@@ -1008,7 +1078,7 @@ export default class Sketchnote extends Extension {
         this._grab?.dismiss();
         this._grab = null;
         if (this._ui)
-            this._ui.catcher.reactive = this._drawMode;
+            this._setCatching(this._drawMode);
     }
 
     _addEvent(event, wx = event.x, wy = event.y) {

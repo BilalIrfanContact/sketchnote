@@ -42,7 +42,7 @@ The installer checks every requirement up front and names anything missing. It p
 | Key | Action |
 |---|---|
 | **Alt+Shift+S** | Start a capture, or finish the running one (the pencil icon in the top bar does the same) |
-| **Draw mode** (on by default) | Drag to draw, tap/click to drop a numbered pin — one-handed on a laptop touchpad. Finished marks dim to a faint trail until you finish or switch views |
+| **Draw mode** (on by default) | Drag to draw, tap/click to drop a numbered pin — one-handed on a laptop touchpad. Scrolling still scrolls the app. Finished marks dim to a faint trail until you finish, scroll or switch views |
 | **Alt+D** (or pill **Draw**) | Toggle between Draw mode and Interact mode while capturing |
 | **Interact mode** (Draw off) | Plain clicks reach apps and are logged as blue rings; hold **Shift** + drag/click to draw or drop a pin |
 | **Ctrl+Z** · **Esc** | Undo the last stroke or pin · cancel and discard the capture |
@@ -201,7 +201,7 @@ These are the simplest options, picked deliberately.
 - **Tags.** Clicks are tagged `[clicked]` and pins `[pin]`. `summary.md` has no header, because the image is pasted alongside it; the target app and window are in `sketchnote.json`.
 - **Pins** are red dots that fade like strokes. They show no number while recording, because numbers are only final once the notes are built.
 - **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on the pill or top bar aren't logged.
-- **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you switch windows or click in Interact mode). Snapshots are taken as a stroke or pin begins and 0.1 s after a plain click so menus can open. The ink on screen is left out of them, so each picture shows only its own mark. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
+- **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you scroll, switch windows or leave Draw mode). In Interact mode they fade out completely. Snapshots are taken as a stroke or pin begins and 0.1 s after a plain click so menus can open. The ink on screen is left out of them, so each picture shows only its own mark. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
 - **Paste.** The two pastes are 0.4 s apart. Alt+Shift+V waits until Alt and Shift are released, otherwise the app would see Ctrl+Alt+Shift+V.
 - **Esc and Ctrl+Z** are grabbed globally, but only while a capture runs.
 
@@ -212,6 +212,7 @@ These are the simplest options, picked deliberately.
 
 - **Shift is reserved while in Interact mode.** While Draw mode is off and Shift is held, clicks, drags and keys go to Sketchnote so Shift+drag draws cleanly on a touchpad. Use Draw mode (default on) when you don't want to hold Shift.
 - **Snapshots include Sketchnote's own UI.** GNOME's stage screenshot captures Shell actors, so raw snapshots include the pill and edge glow (but not the ink). Keyframe crops avoid the pill and the glow where they can, and marks are drawn crisply on top.
+- **A click right after scrolling can reach the app.** Draw mode lets scrolls through by stepping aside until the pointer moves, or for half a second. A click in that moment without moving first goes to the app instead of dropping a pin.
 - **The pill sits on the primary monitor.**
 - **Clicks are polled every 10 ms**, so a press shorter than that could be missed.
 - **English only.** Auto-detection was slower and sometimes picked the wrong language.
