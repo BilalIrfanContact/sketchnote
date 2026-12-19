@@ -54,6 +54,17 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 .down .keys span:last-child { box-shadow: inset 0 -14px 0 #000, 0 8px 0 #000; }
 .paper { position: absolute; z-index: 1; bottom: 196px; left: 50%; width: min(360px, 86%); margin-left: max(-180px, -43%); padding: 22px 22px 46px; border: 3px solid var(--ink); border-radius: 10px 10px 0 0; background: #fff; transform: translateY(132%) rotate(3deg); transition: transform .75s cubic-bezier(.2, .9, .25, 1); }
 .out .paper { transform: rotate(3deg); }
+.talk p { --to: 0px; position: absolute; width: max-content; max-width: 350px; margin: 0; padding: 16px 24px 18px; border: 3px solid var(--ink); border-radius: 30px; background: #fff; font-size: 23px; font-weight: 700; line-height: 1.25; opacity: 0; }
+.talk p::after { content: ""; position: absolute; bottom: -13px; left: 46px; width: 20px; height: 20px; border: solid var(--ink); border-width: 0 3px 3px 0; background: #fff; transform: skewX(38deg) rotate(45deg); }
+.talk p:nth-child(1) { top: 9%; left: 0; --to: 90px; }
+.talk p:nth-child(2) { top: 25%; right: 0; --to: -60px; animation-delay: .75s; }
+.talk p:nth-child(3) { top: 41%; left: 20px; --to: 60px; animation-delay: 1.5s; }
+.talking .talk p { animation-name: pop; animation-duration: .3s; animation-timing-function: cubic-bezier(.2, 1.5, .4, 1); animation-fill-mode: both; }
+.heard .talk p { animation: swallow .38s cubic-bezier(.6, 0, 1, .7) both; }
+.heard .talk p:nth-child(2) { animation-delay: .09s; }
+.heard .talk p:nth-child(1) { animation-delay: .18s; }
+@keyframes pop { from { opacity: 0; transform: translateY(24px) scale(.6); } to { opacity: 1; } }
+@keyframes swallow { from { opacity: 1; } 80% { opacity: 1; } to { opacity: 0; transform: translate(var(--to), 420px) scale(.12); } }
 .paper pre { margin-bottom: 16px; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
 .paper img { border-radius: 6px; }
 
@@ -70,7 +81,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 .said span { opacity: 0; transition: opacity .1s; }
 .voice { display: inline-flex; align-items: center; gap: .14em; height: .8em; margin-right: .4em; }
 .voice b { width: .16em; height: .9em; border-radius: 1em; background: currentColor; transform: scaleY(.25); }
-.playing .said .on b { animation: talk .42s ease-in-out infinite alternate; }
+.talk b, .playing .said .on b { animation: talk .42s ease-in-out infinite alternate; }
 .voice b:nth-child(2) { animation-delay: -.2s !important; }
 .voice b:nth-child(3) { animation-delay: -.33s !important; }
 @keyframes talk { to { transform: scaleY(1); } }
@@ -120,6 +131,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
   .keys { margin-inline: -90px; transform: rotate(-5deg) scale(.66); transform-origin: 50% 100%; }
   .paper { bottom: 150px; }
   .press { height: 600px; }
+  .talk p { max-width: 290px; padding: 12px 18px 14px; font-size: 19px; }
   .film { padding-block: 0 40px; }
   .strip { gap: 0 16px; }
   .screen { margin-inline: calc(var(--pad) * -1); border-radius: 0; }

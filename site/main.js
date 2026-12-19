@@ -2,13 +2,14 @@
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Opening: the keys go down, then the notes slide out. A real Ctrl+V does the same as a click.
+// Opening: three bubbles pop up, the keys swallow them, and the notes slide out. A click or a
+// real Ctrl+V slides the notes out again.
 const press = document.querySelector(".press");
 const openPaper = () => press.classList.add("out");
 
 function pressKeys() {
   const wait = press.classList.contains("out") ? 420 : 90;   // let the old page go back in first
-  press.classList.add("down");
+  press.classList.add("heard", "down");
   press.classList.remove("out");
   setTimeout(openPaper, wait);
   setTimeout(() => press.classList.remove("down"), 190);
@@ -28,7 +29,14 @@ function whenSeen(el, share, start) {
 }
 
 if (reduceMotion) openPaper();
-else setTimeout(pressKeys, 900);
+else whenSeen(press, 0.4, () => {
+  press.classList.add("talking");
+  setTimeout(() => {
+    if (press.classList.contains("heard")) return;          // already pressed by hand
+    press.classList.add("heard");
+    setTimeout(pressKeys, 420);
+  }, 3100);
+});
 
 // Film: plays the first time it's in view. The strip under it follows the video's clock
 // and moves it too. The host can't send part of a file, which Safari needs to play a video and
