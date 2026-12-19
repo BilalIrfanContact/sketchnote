@@ -183,7 +183,7 @@ A few problems that were more interesting than they look:
 
 | Path | Role |
 |---|---|
-| `extension/sketchnote@local/extension.js` | Hotkeys, ink, pill, pins, clicks, screen recording, paste |
+| `extension/sketchnote@local/extension.js` | Hotkeys, ink, pill, pins, clicks, snapshots, recent captures, paste |
 | `src/service.rs` | D-Bus service: mic recording, capture lifecycle, retention |
 | `src/notes.rs` | Events into marks, speech assigned to marks, `summary.md` |
 | `src/transcribe.rs` · `src/api.rs` | whisper.cpp with DTW word timestamps and voice-activity re-timing · the API client |
