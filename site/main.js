@@ -67,6 +67,7 @@ const slider = strip.querySelector("input");
 const timed = document.querySelectorAll("[data-at]");   // cards, speech bubbles and their words
 const phone = matchMedia("(max-width: 620px)").matches;
 let loading = null;
+let pausedByHand = false;
 film.loop = !reduceMotion;
 
 function load() {
@@ -93,28 +94,21 @@ function tick() {
 }
 
 const showState = () => section.classList.toggle("playing", !film.paused);
-const stopped = (on) => section.classList.toggle("stopped", on);     // shows the play sign
 
 async function play() {
-  try {
-    await load();
-    section.classList.add("live");   // until now every card shows, for anyone who never plays it
-    await film.play();
-    stopped(false);
-  } catch (error) {
-    if (error.name !== "AbortError") stopped(true);      // blocked or offline, not just paused again
-  }
+  await load();
+  section.classList.add("live");     // until now every card shows, for anyone who never plays it
+  await film.play();
 }
 
 film.addEventListener("play", tick);
 film.addEventListener("seeked", follow);
 for (const name of ["play", "pause"]) film.addEventListener(name, showState);
-film.addEventListener("ended", () => stopped(true));
 
 function toggle() {
-  if (film.paused) return play();
-  film.pause();
-  stopped(true);
+  pausedByHand = !film.paused;
+  if (pausedByHand) film.pause();
+  else play().catch(() => {});       // blocked or offline: the still picture stays
 }
 film.addEventListener("click", toggle);
 slider.addEventListener("keydown", (e) => {
@@ -129,9 +123,8 @@ slider.addEventListener("input", async () => {
   film.currentTime = t;
 });
 
-if (reduceMotion) stopped(true);
-else whileSeen(film, 0.5,
-  () => { if (!section.classList.contains("stopped")) play(); },
+if (!reduceMotion) whileSeen(film, 0.5,
+  () => { if (!pausedByHand) play().catch(() => {}); },
   () => film.pause());
 
 // Copy buttons copy the command next to them.
