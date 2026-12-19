@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """Film the real app for the website, in a throwaway headless GNOME Shell.
 
-    docs/demo-video/film.py OUT_DIR
+    docs/demo-video/film.py OUT_DIR VOICE.wav
 
-Plays voice.wav into a virtual microphone and drives the mouse and keyboard (tests/e2e.py's
+Plays VOICE.wav into a virtual microphone and drives the mouse and keyboard (tests/e2e.py's
 Input), so the recording, the marks, the notes and the paste all come from the app itself.
 Uses its own home, so no real captures, windows or settings can appear. Writes raw.mkv (screen
 plus the virtual microphone), events.json (when each thing happened), stills and the bundle.
-Needs build-from-source.sh's release binary and the base.en-q8_0 model.
+Needs build-from-source.sh's release binary and the base.en-q8_0 model. VOICE.wav says the three
+sentences in site/index.html, at the times in marks.json; keep it out of the repo, which is public.
 """
 import json, os, pathlib, shutil, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OUT = pathlib.Path(sys.argv[1]).resolve()
+OUT, VOICE = (pathlib.Path(a).resolve() for a in sys.argv[1:3])
 W, H = 1600, 900
 
 if os.environ.get('SKETCHNOTE_E2E') != 'inner':
@@ -135,13 +136,6 @@ class Hand:
         self.inp.button(False)
 
 
-def pencil(path):
-    """Centre of Sketchnote's top-bar icon: the first bright thing right of the clock."""
-    from PIL import Image
-    img = Image.open(path).convert('RGB')
-    return next(x for x in range(1000, W) if any(sum(img.getpixel((x, y))) > 500 for y in range(6, 28))) + 7, 16
-
-
 def main():
     global t0
     chrome = os.environ.get('CHROME_PATH', 'google-chrome')
@@ -185,7 +179,7 @@ def main():
     shots = json.loads((HERE / 'marks.json').read_text())
 
     e2e.at(t0, 1.0); mark('start'); inp.combo('alt', 'shift', 's')
-    e2e.at(t0, 2.2); mark('voice'); spawn('pw-play', '--target', 'sketchnote-e2e-sink', HERE / 'voice.wav')
+    e2e.at(t0, 2.2); mark('voice'); spawn('pw-play', '--target', 'sketchnote-e2e-sink', VOICE)
     for m in shots:
         e2e.at(t0, m['at'] - m['reach']); hand.to(*m['points'][0], m['reach'])
         mark(m['name']); hand.draw(m['points'], m['seconds'])
@@ -205,19 +199,6 @@ def main():
     film.send_signal(2); film.wait(15)
     shutil.copytree(next(captures.iterdir()), OUT / 'bundle', dirs_exist_ok=True)
     (OUT / 'events.json').write_text(json.dumps(events, indent=1))
-    # Two more captures, one sentence each, so the recent captures menu has something to choose from.
-    for k, (m, begin, length) in enumerate(((shots[1], 4.2, 2.6), (shots[2], 7.5, 2.8)), start=2):
-        clip = OUT / f'sentence-{k}.wav'
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(begin), '-t', str(length), '-i', HERE / 'voice.wav', clip], check=True)
-        inp.combo('alt', 'shift', 's'); time.sleep(1)
-        spawn('pw-play', '--target', 'sketchnote-e2e-sink', clip)
-        hand.to(*m['points'][0], 0.5); hand.draw(m['points'], m['seconds']); time.sleep(max(0.5, length - m['seconds'] - 0.3))
-        inp.combo('alt', 'shift', 's')
-        e2e.wait_for(lambda: len(list(captures.glob('*/summary.md'))) == k, 'another capture')
-    time.sleep(7)                                 # until the "Ready" message has gone
-    inp.screenshot(OUT / 'panel.png')
-    inp.click(*pencil(OUT / 'panel.png'), e2e.BTN_RIGHT); time.sleep(0.8)
-    inp.screenshot(OUT / 'menu.png')
     print(json.dumps(events)); print((OUT / 'bundle/summary.md').read_text())
 
 
