@@ -4,8 +4,8 @@
 
 # Sketchnote
 
-**Show your coding agent the problem.**<br>
-Talk, draw on your screen, and paste timestamped notes with annotated frames into any agent with one Ctrl+V.
+**Say it once. Paste it once.**<br>
+Talk and draw on your screen. Your coding agent gets the words and the pictures.
 
 [Website](https://get.sketchnote.workers.dev) · [Install](#install) · [How it works](#how-it-works)
 
@@ -20,9 +20,9 @@ Talk, draw on your screen, and paste timestamped notes with annotated frames int
 
 </div>
 
-Describing a UI bug in words is slow and lossy. With Sketchnote you press **Alt+Shift+S**, explain the problem out loud, and circle what you mean while you talk. When you finish, it transcribes your voice, ties each sentence to the mark you drew while saying it, and crops a keyframe around every mark. One Ctrl+V pastes the numbered notes, then a contact sheet of the frames, into Claude Code, Codex, a chat box, or anything else that accepts text and images.
+Press **Alt+Shift+S**, say what's wrong, and mark it as you talk. Sketchnote writes down what you said, matches each sentence to what you marked, and cuts out a picture of it. Then one **Ctrl+V** pastes everything into Claude Code, Codex, or any chat that takes text and pictures.
 
-It's a native GNOME Shell extension with a Rust service behind it. Transcription runs locally by default, so nothing leaves your machine unless you paste it.
+It's free, and your speech becomes text on your own computer. English only for now.
 
 ## Install
 
