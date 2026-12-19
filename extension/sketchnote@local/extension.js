@@ -30,6 +30,8 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
 Gio._promisify(Gio.DBusConnection.prototype, 'call');
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot');
@@ -57,6 +59,7 @@ const GLOW_WIDTH = 28;         // px of red fade along each screen edge
 const STATUS_MS = 6000;        // a "Ready" or "Failed" status hides itself after this
 const DOT_STATES = ['starting', 'recording', 'busy', 'ready', 'failed'];
 const METER_MS = 100;
+const RECENT_CAPTURES = 5;     // how many the top-bar icon's menu lists
 
 const now = () => GLib.get_monotonic_time();   // µs, same clock as Python's time.monotonic
 const sleep = ms => new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
@@ -110,6 +113,12 @@ function finishedBundles() {
         .filter(dir => GLib.file_test(`${dir}/summary.md`, GLib.FileTest.EXISTS));
 }
 
+// "5:00 PM" or "Yesterday, 5:00 PM", from a bundle's name: 2026-12-19_17-00-23.bundle
+function captureLabel(dir) {
+    const [y, mo, d, h, mi, sec] = GLib.path_get_basename(dir).match(/\d+/g).map(Number);
+    return formatTime(new Date(y, mo - 1, d, h, mi, sec)).trim();
+}
+
 function readFile(path) {
     try {
         return GLib.file_get_contents(path)[1];
@@ -149,12 +158,17 @@ function windowInfo(w) {
     };
 }
 
-// Panel icon: brush always, plus a stop square while capturing. Click toggles.
+// Panel icon: brush always, plus a stop square while capturing. Click starts or finishes a
+// capture, right-click lists the recent ones.
 const Indicator = GObject.registerClass(
 class Indicator extends PanelMenu.Button {
-    _init(onClick) {
-        super._init(0.0, 'Sketchnote', true);
+    _init(onClick, onPick) {
+        super._init(0.0, 'Sketchnote');
+        // GNOME opens the menu on any click; here only a right-click does, see vfunc_event.
+        this._clickGesture.set_enabled(false);
         this._onClick = onClick;
+        this._onPick = onPick;
+        this._pressed = false;
         const box = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
         this._stop = new St.Icon({icon_name: 'media-playback-stop-symbolic',
             style_class: 'system-status-icon', visible: false});
@@ -168,9 +182,29 @@ class Indicator extends PanelMenu.Button {
         this._stop.visible = on;
     }
 
+    _openMenu() {
+        this.menu.removeAll();
+        const dirs = finishedBundles().slice(0, RECENT_CAPTURES);
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(
+            dirs.length ? 'Recent captures' : 'No captures in the last day'));
+        for (const dir of dirs)
+            this.menu.addAction(captureLabel(dir), () => this._onPick(dir));
+        this.menu.open();
+    }
+
     vfunc_event(event) {
-        if (event.type() === Clutter.EventType.BUTTON_RELEASE ||
-            event.type() === Clutter.EventType.TOUCH_END) {
+        const type = event.type();
+        if (type === Clutter.EventType.BUTTON_PRESS) {
+            if (event.get_button() !== Clutter.BUTTON_SECONDARY)
+                this._pressed = true;
+            else if (!this._stop.visible)       // the menu would cover what's being captured
+                this._openMenu();
+            return Clutter.EVENT_STOP;
+        }
+        // The click that closes an open menu is released here too; it has no press.
+        if ((type === Clutter.EventType.BUTTON_RELEASE && this._pressed) ||
+            type === Clutter.EventType.TOUCH_END) {
+            this._pressed = false;
             this._onClick();
             return Clutter.EVENT_STOP;
         }
@@ -355,7 +389,7 @@ export default class Sketchnote extends Extension {
         this._drawMode = false;
         this._scroll = null;        // while Draw mode lets scrolling through, see _passScroll
         this._keys = new Map();     // action id -> handler
-        this._indicator = new Indicator(() => this._toggle());
+        this._indicator = new Indicator(() => this._toggle(), dir => this._arm(dir));
         Main.panel.addToStatusArea(this.uuid, this._indicator);
         this._accelId = global.display.connect('accelerator-activated', (_d, action) => {
             this._keys.get(action)?.();
