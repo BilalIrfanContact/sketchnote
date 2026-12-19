@@ -2,41 +2,59 @@
 
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Opening: three bubbles pop up, the keys swallow them, and the notes slide out. A click or a
-// real Ctrl+V slides the notes out again.
+// Run `enter` when at least this share of `el` is on screen, and `leave` once none of it is.
+function whileSeen(el, share, enter, leave) {
+  let seen = false;
+  new IntersectionObserver((entries) => {
+    const entry = entries.at(-1);
+    if (!seen && entry.intersectionRatio >= share) { seen = true; enter(); }
+    else if (seen && !entry.isIntersecting) { seen = false; leave(); }
+  }, { threshold: [0, share] }).observe(el);
+}
+
+// Opening: three bubbles pop up, the keys swallow them, and the notes slide out. It goes round
+// for as long as it's on screen. A click or a real Ctrl+V skips straight to the notes.
 const press = document.querySelector(".press");
-const openPaper = () => press.classList.add("out");
+let looping = false;
+let timer;
+function next(ms, step) {            // one step waits at a time, so a click can't start a second round
+  clearTimeout(timer);
+  timer = setTimeout(step, ms);
+}
+
+function putAway() {
+  const wait = press.classList.contains("out") ? 700 : 0;    // let the page go back in first
+  press.classList.remove("out", "heard", "talking");
+  next(wait, talk);
+}
+
+function talk() {
+  press.classList.add("talking");
+  next(3100, () => {
+    press.classList.add("heard");
+    next(420, pressKeys);
+  });
+}
 
 function pressKeys() {
   const wait = press.classList.contains("out") ? 420 : 90;   // let the old page go back in first
   press.classList.add("heard", "down");
   press.classList.remove("out");
-  setTimeout(openPaper, wait);
   setTimeout(() => press.classList.remove("down"), 190);
+  next(wait, () => {
+    press.classList.add("out");
+    if (looping) next(5000, putAway);                        // long enough to read it
+  });
 }
 press.querySelector(".keys").addEventListener("click", pressKeys);
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v" && !e.repeat) pressKeys();
 });
 
-// Run `start` once, when at least this share of `el` is on screen.
-function whenSeen(el, share, start) {
-  new IntersectionObserver(([entry], observer) => {
-    if (!entry.isIntersecting) return;
-    observer.disconnect();
-    start();
-  }, { threshold: share }).observe(el);
-}
-
-if (reduceMotion) openPaper();
-else whenSeen(press, 0.4, () => {
-  press.classList.add("talking");
-  setTimeout(() => {
-    if (press.classList.contains("heard")) return;          // already pressed by hand
-    press.classList.add("heard");
-    setTimeout(pressKeys, 420);
-  }, 3100);
-});
+if (reduceMotion) press.classList.add("out");
+else whileSeen(press, 0.4,
+  () => { looping = true; putAway(); },
+  () => { looping = false; clearTimeout(timer); });
 
 // Film: plays the first time it's in view. The strip under it follows the video's clock
 // and moves it too. The host can't send part of a file, which Safari needs to play a video and
@@ -98,7 +116,7 @@ slider.addEventListener("input", async () => {
   film.currentTime = t;
 });
 
-if (!reduceMotion) whenSeen(film, 0.5, () => play().catch(() => {}));   // if blocked, there's the button
+if (!reduceMotion) whileSeen(film, 0.5, () => film.ended || play().catch(() => {}), () => film.pause());   // if blocked, there's the button
 
 // Copy buttons copy the command next to them.
 for (const box of document.querySelectorAll(".cmd")) {
