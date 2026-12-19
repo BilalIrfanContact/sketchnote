@@ -95,35 +95,6 @@ Ctrl+V pastes the notes, swaps the clipboard to the contact sheet and pastes aga
 
 </details>
 
-## What your agent gets
-
-```
-- #1 (0:02) “The total is wrong here. It should be $42.”
-- #2 (0:06) “The order button is cut off on the right.”
-- #3 (0:09) “And these two labels are on top of each other.”
-```
-
-<img src="site/media/pictures.webp" alt="Three numbered pictures of a shop's checkout page, each with one thing marked in red." width="560">
-
-The numbers on the pictures match the notes. Every capture is also kept for a day as a folder in `~/.local/share/sketchnote/captures/`, in case your agent needs more.
-
-<details>
-<summary>What's in that folder</summary>
-
-| File | Contents |
-|---|---|
-| `summary.md` | The notes above, pasted by Ctrl+V or Alt+Shift+V |
-| `contact-sheet.png` | Cropped keyframes in rows of two, in note order, with number badges |
-| `frames/frame-NN.png` | One keyframe per mark, cropped to the activity, annotations burned in |
-| `frames-full/frame-NN.png` | The same keyframes uncropped |
-| `shots/shot-NNN.png` | Raw screen snapshots taken at each mark |
-| `audio.wav` | Microphone, 16 kHz mono |
-| `sketchnote.json` | Timings, strokes, clicks, pins, target window, word timestamps and marks |
-| `finish.json` | What the extension sent on Finish, so a failed build can be retried |
-| `error.txt` | Only after a failed build: the full error behind the notification |
-
-</details>
-
 ## Turning speech into text
 
 This happens **on your own computer** by default, with Whisper's `small` model.
@@ -175,21 +146,6 @@ When the API falls back to the local model, the bar says "Ready (local model)", 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    subgraph Shell["GNOME Shell extension (GJS)"]
-        K[Hotkeys, ink, pill] --> S[Snapshots]
-        K --> P[One-key paste]
-    end
-    subgraph Service["sketchnote service (Rust)"]
-        M[pw-record mic] --> T[whisper.cpp / API]
-        T --> N[Marks + notes]
-        N --> D[Keyframes + contact sheet]
-    end
-    K <-->|D-Bus| M
-    D --> P
-```
-
 Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The **extension** lives inside GNOME Shell. It owns the hotkeys, live ink, pins, click logging and the paste, and it takes screen snapshots through GNOME Shell's own `Shell.Screenshot` API. Only the Shell may call that directly, which is why there's no screen-sharing prompt and why this part has to be an extension. The **service** is a Rust binary that D-Bus starts on demand. It records the microphone, transcribes, and builds the bundle.
 
 <details>
@@ -200,6 +156,25 @@ Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The *
 - **Text and an image from one key.** A clipboard reliably holds one thing at a time. So the extension takes over Ctrl+V for a single paste: it pastes the notes, swaps the clipboard to the image and pastes again through a virtual keyboard, then restores normal behaviour.
 - **A portable binary.** Releases are built on Ubuntu 24.04 with whisper.cpp pinned to an AVX2/FMA/F16C baseline instead of the build machine's CPU, so one binary runs on any GNOME 50 machine from the last decade. The cost is about 20% of transcription speed.
 - **Safe self-update.** `update` stages the new binary and extension beside the old ones and swaps them in only when everything is in place. It asks the running service to quit once it's idle, so an update never interrupts a recording or a transcription.
+
+</details>
+
+<details>
+<summary>What's in a capture's folder</summary>
+
+Each capture is kept for a day in `~/.local/share/sketchnote/captures/`, in case your agent needs more than the paste.
+
+| File | Contents |
+|---|---|
+| `summary.md` | The notes, pasted by Ctrl+V or Alt+Shift+V |
+| `contact-sheet.png` | Cropped keyframes in rows of two, in note order, with number badges |
+| `frames/frame-NN.png` | One keyframe per mark, cropped to the activity, annotations burned in |
+| `frames-full/frame-NN.png` | The same keyframes uncropped |
+| `shots/shot-NNN.png` | Raw screen snapshots taken at each mark |
+| `audio.wav` | Microphone, 16 kHz mono |
+| `sketchnote.json` | Timings, strokes, clicks, pins, target window, word timestamps and marks |
+| `finish.json` | What the extension sent on Finish, so a failed build can be retried |
+| `error.txt` | Only after a failed build: the full error behind the notification |
 
 </details>
 
