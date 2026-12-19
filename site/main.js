@@ -56,7 +56,7 @@ else whileSeen(press, 0.4,
   () => { looping = true; putAway(); },
   () => { looping = false; clearTimeout(timer); });
 
-// Film: plays the first time it's in view. The strip under it follows the video's clock
+// Film: goes round while it's in view, until someone pauses it. The strip under it follows the video's clock
 // and moves it too. The host can't send part of a file, which Safari needs to play a video and
 // every browser needs to skip around in one, so the whole film (under 400 KB) is fetched first.
 const section = document.querySelector(".film");
@@ -67,6 +67,8 @@ const timed = document.querySelectorAll("[data-at]");   // cards, speech bubbles
 const pauseButton = document.querySelector(".pause");
 const phone = matchMedia("(max-width: 620px)").matches;
 let loading = null;
+let pausedByHand = false;
+film.loop = !reduceMotion;
 
 function load() {
   return loading ??= fetch(`media/demo${phone ? "-phone" : ""}.mp4`).then((r) => {
@@ -106,7 +108,11 @@ film.addEventListener("play", tick);
 film.addEventListener("seeked", follow);
 for (const name of ["play", "pause", "ended"]) film.addEventListener(name, showState);
 
-const toggle = () => (film.paused ? play().catch(() => {}) : film.pause());
+function toggle() {
+  pausedByHand = !film.paused;
+  if (pausedByHand) film.pause();
+  else play().catch(() => {});       // if it's blocked, the button still says Play
+}
 pauseButton.addEventListener("click", toggle);
 film.addEventListener("click", toggle);
 slider.addEventListener("input", async () => {
@@ -116,7 +122,9 @@ slider.addEventListener("input", async () => {
   film.currentTime = t;
 });
 
-if (!reduceMotion) whileSeen(film, 0.5, () => film.ended || play().catch(() => {}), () => film.pause());   // if blocked, there's the button
+if (!reduceMotion) whileSeen(film, 0.5,
+  () => { if (!pausedByHand) play().catch(() => {}); },
+  () => film.pause());
 
 // Copy buttons copy the command next to them.
 for (const box of document.querySelectorAll(".cmd")) {
