@@ -101,7 +101,8 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 .wave:focus-within:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 8px; }
 .cards { display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); grid-area: 1 / 2; gap: 16px; }
 .cards li { display: grid; grid-template-columns: 128px minmax(0, 1fr); align-items: center; gap: 16px; }
-.cards img, .sent div { grid-area: 1 / 1; width: 100%; height: 100%; max-height: 128px; border-radius: 8px; object-fit: cover; }
+.cards li::before { content: ""; background: rgb(255 255 255 / .08); }     /* the empty slot a card lands in */
+.cards li::before, .cards img, .sent div { grid-area: 1 / 1; width: 100%; height: 100%; max-height: 128px; border-radius: 8px; object-fit: cover; }
 .cards img, .sent div { height: 0; min-height: min(100%, 128px); }     /* the film sets the height, not the cards */
 .cards li > * { transition: opacity .3s, transform .35s cubic-bezier(.2, 1.3, .4, 1); }
 .live .cards li:not(.on) > * { opacity: 0; transform: translateX(-40px) scale(.9); }
@@ -123,7 +124,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
   .press { height: 660px; }
   .film, .local { grid-template-columns: minmax(0, 1fr); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-area: auto; }
-  .cards img, .sent div { height: 128px; }
+  .cards li::before, .cards img, .sent div { height: 128px; }
 }
 
 @media (max-width: 620px) {
@@ -144,7 +145,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
   .phases { font-size: 14px; }
   .cards { gap: 22px 14px; }
   .cards li { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px; }
-  .cards img, .sent div { height: auto; min-height: 0; max-height: none; aspect-ratio: 7 / 6; }
+  .cards li::before, .cards img, .sent div { height: auto; min-height: 0; max-height: none; aspect-ratio: 7 / 6; }
   .cards p { font-size: 16px; }
   .cmd { padding-left: 14px; }
   .cmd code { font-size: 13px; }
