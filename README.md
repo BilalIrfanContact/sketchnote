@@ -20,20 +20,18 @@ Talk and draw on your screen. Your coding agent gets the words and the pictures.
 
 </div>
 
-Press **Alt+Shift+S**, say what's wrong, and mark it as you talk. Sketchnote writes down what you said, matches each sentence to what you marked, and cuts out a picture of it. Then one **Ctrl+V** pastes everything into Claude Code, Codex, or any chat that takes text and pictures.
-
-It's free, and your speech becomes text on your own computer. English only for now.
+Press **Alt+Shift+S**, talk and mark your screen, then press it again to finish. Sketchnote turns your speech into text on your computer, matches each sentence to its mark, and crops a picture around each mark. One **Ctrl+V** pastes the notes and pictures into Claude Code, Codex, or any chat that takes text and pictures. Free, for GNOME 50 on Linux. English only for now.
 
 ## Install
 
-Requires **GNOME 50** on Wayland, an x86_64 CPU with AVX2, FMA and F16C (most since about 2015), and `pw-record`.
+Needs **GNOME 50** on Wayland, an x86_64 CPU with AVX2, FMA and F16C (most since about 2015), and `pw-record`.
 
 ```sh
 curl -fsSL https://get.sketchnote.workers.dev/install | bash
 sketchnote setup
 ```
 
-Then **log out and back in once**, because GNOME only loads new extensions when you log in. To update later, run `sketchnote update`.
+**Log out and back in once** so GNOME loads the new extension. To update later, run `sketchnote update`.
 
 <details>
 <summary>What these commands do</summary>
@@ -46,17 +44,17 @@ Then **log out and back in once**, because GNOME only loads new extensions when 
 
 ## Use
 
-| Key | What it does |
+| Action | What it does |
 |---|---|
-| **Alt+Shift+S** | Start, and press again to finish. The pencil icon in the top bar does the same |
+| **Alt+Shift+S** | Start, and press again to finish. Clicking the pencil icon in GNOME's top bar does the same |
 | **Drag** or **click** | Draw, or drop a numbered pin. Scrolling still scrolls the app |
-| **Ctrl+V** | Paste the notes and pictures, right after a capture |
-| **Alt+Shift+V** | Paste the latest capture again, any time |
+| **Ctrl+V** | Paste the notes and pictures right after a capture |
+| **Alt+Shift+V** | Paste the latest capture again any time |
 | **Ctrl+Z** · **Esc** | Undo the last mark · cancel and delete the capture |
 | **Alt+D** | Switch between drawing and using the app |
 | **Right-click the pencil icon** | Pick one of your last five captures to paste |
 
-A small pill-shaped bar at the top of the screen shows what's happening, from a red dot and timer to **Ready · Ctrl+V to paste**. If something fails, a notification says why and offers **Retry**. Your recording is kept, so nothing is lost.
+Sketchnote's bar sits below GNOME's top bar and shows each stage up to **Ready · Ctrl+V to paste**. If something goes wrong, a notification says why and offers **Retry**. Your recording is kept, so nothing is lost.
 
 <details>
 <summary>Using the app while you record</summary>
@@ -97,9 +95,9 @@ Ctrl+V pastes the notes, swaps the clipboard to the contact sheet and pastes aga
 
 ## Turning speech into text
 
-This happens **on your own computer** by default, with Whisper's `small` model.
+By default, your speech becomes text **on your own computer** with Whisper `small`.
 
-You can use an **online service** instead, such as Groq, OpenAI or your own server. It only gets your voice, never your screen. Your key is kept in GNOME Keyring, never in a file. If the service fails for any reason, your computer takes over and a notification says what went wrong.
+You can use an **online service** instead (Groq, OpenAI, or your own server). It only gets your voice, never your screen, and your key stays in GNOME Keyring, never in a file. If it fails, your computer takes over and a notification says why.
 
 <details>
 <summary>Choosing a faster or more accurate model</summary>
@@ -140,13 +138,11 @@ When the API falls back to the local model, the bar says **Ready (local model) �
 
 ## Privacy
 
-- While you're recording, Sketchnote takes pictures of your **whole screen**, on every monitor, and records your **microphone**. It stops when you finish or cancel.
-- It all stays on your computer until you paste it. With an online speech service, your voice recording also goes to that service, under its own rules.
-- Captures delete themselves after **24 hours**. Cancelling deletes one straight away.
+While recording, Sketchnote captures your **whole screen** on every monitor and your **microphone**, stopping when you finish or cancel. It all stays on your computer until you paste it. If you choose an online speech service, your voice recording also goes to that service, under its rules. Your screen never does. Captures delete themselves after **24 hours**, or straight away if you cancel.
 
 ## How it works
 
-Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The **extension** lives inside GNOME Shell. It owns the hotkeys, live ink, pins, click logging and the paste, and it takes screen snapshots through GNOME Shell's own `Shell.Screenshot` API. Only the Shell may call that directly, which is why there's no screen-sharing prompt and why this part has to be an extension. The **service** is a Rust binary that D-Bus starts on demand. It records the microphone, transcribes, and builds the bundle.
+Sketchnote has two halves that talk over D-Bus (`org.sketchnote.Service`). The **extension** runs inside GNOME Shell for shortcuts, live ink, pins, clicks, pasting, and screen snapshots via `Shell.Screenshot`. Only GNOME Shell can call that API directly, so this part has to be an extension, and you never see a screen-sharing prompt. The **service** is a Rust binary that D-Bus starts on demand to record the mic, transcribe, and build the bundle.
 
 <details>
 <summary>Problems that were more interesting than they look</summary>
@@ -233,9 +229,9 @@ cargo test                  # notes, speech assignment, crops, layout
 tests/e2e.py speech.wav     # the full workflow in a throwaway headless GNOME Shell
 ```
 
-`e2e.py` never touches your session. It starts `gnome-shell --headless` on a private bus with its own dconf, plays any WAV of speech into a virtual microphone, and drives real keyboard and pointer input through Mutter's RemoteDesktop API: strokes, clicks, pins, undo, cancel-and-restart, finishing, and both paste paths. It then checks the bundles and the pasted output.
+`e2e.py` never touches your session. It starts `gnome-shell --headless` on a private bus with its own dconf, plays any speech WAV into a virtual mic, and drives real keyboard and pointer input through Mutter's RemoteDesktop API (strokes, clicks, pins, undo, cancel-and-restart, finishing, and both paste paths), then checks the bundles and pasted output.
 
-CI runs `cargo fmt --check`, clippy with warnings as errors, and `cargo test` on every pull request, and syntax-checks the extension and scripts. Pushing a `v*` tag builds and publishes a release. `sketchnote transcribe file.wav` prints a recording's words with timestamps, which is useful when tuning transcription.
+On every pull request, CI runs `cargo fmt --check`, clippy with warnings as errors, `cargo test`, and syntax checks on the extension and scripts. Pushing a `v*` tag builds and publishes a release. `sketchnote transcribe file.wav` prints a recording's words with timestamps for tuning transcription.
 
 ## Uninstall
 
