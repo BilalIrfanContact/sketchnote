@@ -96,3 +96,7 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .gets pre { margin: 56px 0 64px; font-size: clamp(15px, 2.05vw, 32px); line-height: 1.6; letter-spacing: -.02em; white-space: pre-wrap; }
 .sheet { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: end; gap: 32px 56px; }
 .sheet img { width: 100%; border-radius: 12px; }
+
+/* While recording */
+.bar { display: grid; justify-items: center; gap: 44px; padding-top: 0; background: #fff; text-align: center; }
+.bar img { border-radius: 19px; }
