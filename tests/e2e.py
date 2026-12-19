@@ -14,7 +14,8 @@ input through Mutter's RemoteDesktop API:
              once, one stroke, Alt+Shift+S. The cancel must not clobber the new capture.
 
 Then it opens paste_target.py and checks that Ctrl+V pastes the newest capture's notes
-and contact sheet, that Alt+Shift+V does too, and that Ctrl+V is normal after a copy.
+and contact sheet, that Alt+Shift+V does too, that Ctrl+V is normal after a copy, and that
+an older capture picked from the top-bar icon's right-click menu pastes.
 
 Then waits for the three bundles and checks their contents. Needs build-from-source.sh to have
 linked the extension and the D-Bus service file.
@@ -42,8 +43,8 @@ DISPLAY = 'sketchnote-e2e'
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
 KEY = {'shift': 0xffe1, 'alt': 0xffe9, 'ctrl': 0xffe3, 'd': 0x64, 's': 0x73, 'z': 0x7a, 'esc': 0xff1b,
-       'v': 0x76, 'c': 0x63}
-BTN_LEFT = 0x110
+       'v': 0x76, 'c': 0x63, 'down': 0xff54, 'enter': 0xff0d}
+BTN_LEFT, BTN_RIGHT = 0x110, 0x111
 
 
 def call(dest, path, iface, method, args=None, sig=None):
@@ -122,14 +123,14 @@ class Input:
         self._rd('NotifyPointerMotionAbsolute', GLib.Variant('(sdd)', (self.stream, x, y)))
         time.sleep(0.016)
 
-    def button(self, down):
-        self._rd('NotifyPointerButton', GLib.Variant('(ib)', (BTN_LEFT, down)))
+    def button(self, down, button=BTN_LEFT):
+        self._rd('NotifyPointerButton', GLib.Variant('(ib)', (button, down)))
         time.sleep(0.03)
 
-    def click(self, x, y):
+    def click(self, x, y, button=BTN_LEFT):
         self.move(x, y)
-        self.button(True)
-        self.button(False)
+        self.button(True, button)
+        self.button(False, button)
 
     def drag(self, points, shift=True, release_shift=True):
         if shift:
@@ -268,7 +269,7 @@ def main():
         assert [m['type'] for m in d2['marks']] == ['stroke'], 'capture 2 marks'
         d3 = check_bundle(third)
         assert [m['type'] for m in d3['marks']] == ['stroke'], 'capture 3 marks'
-        check_paste(inp, third, procs)
+        check_paste(inp, third, second, procs)
         print('\nE2E OK')
     finally:
         for p in reversed(procs):
@@ -280,7 +281,7 @@ def main():
                 p.kill()
 
 
-def check_paste(inp, bundle_dir, procs):
+def check_paste(inp, bundle_dir, older_dir, procs):
     from PIL import Image
     log = '/tmp/sketchnote-e2e/pastes.log'
     open(log, 'w').close()
@@ -288,8 +289,8 @@ def check_paste(inp, bundle_dir, procs):
                                   env=dict(os.environ, WAYLAND_DISPLAY=DISPLAY, GDK_BACKEND='wayland')))
     time.sleep(3)
     lines = lambda: open(log).read().splitlines()  # noqa: E731
-    notes = 'text ' + open(f'{bundle_dir}/summary.md').read().splitlines()[0]
-    image = 'image {}x{}'.format(*Image.open(f'{bundle_dir}/contact-sheet.png').size)
+    pasted = lambda d: ['text ' + open(f'{d}/summary.md').read().splitlines()[0],  # noqa: E731
+                        'image {}x{}'.format(*Image.open(f'{d}/contact-sheet.png').size)]
 
     inp.combo('ctrl', 'v')
     wait_for(lambda: len(lines()) >= 2, 'Ctrl+V to paste notes and image', timeout=10)
@@ -299,9 +300,26 @@ def check_paste(inp, bundle_dir, procs):
     time.sleep(0.5)
     inp.combo('ctrl', 'v')              # ...so Ctrl+V pastes just that
     wait_for(lambda: len(lines()) >= 5, 'a plain Ctrl+V', timeout=10)
+    inp.screenshot('/tmp/sketchnote-e2e/panel.png')
+    inp.click(*pencil('/tmp/sketchnote-e2e/panel.png'), BTN_RIGHT)
+    time.sleep(0.5)
+    for key in ('down', 'down', 'enter'):   # the second newest capture
+        inp.combo(key)
+    time.sleep(0.5)
+    inp.combo('ctrl', 'v')
+    wait_for(lambda: len(lines()) >= 7, 'Ctrl+V to paste the capture picked from the menu', timeout=10)
     time.sleep(1)
     print('\n== pastes\n' + '\n'.join(lines()))
-    assert lines() == [notes, image, notes, image, 'text other'], lines()
+    assert lines() == [*pasted(bundle_dir), *pasted(bundle_dir), 'text other', *pasted(older_dir)], lines()
+
+
+def pencil(path):
+    """Centre of Sketchnote's top-bar icon: the first bright thing right of the clock."""
+    from PIL import Image
+    img = Image.open(path).convert('RGB')
+    x = next(x for x in range(1200, img.width)
+             if any(sum(img.getpixel((x, y))) > 500 for y in range(6, 28)))
+    return x + 7, 16
 
 
 def finish_button(path):
