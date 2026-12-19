@@ -22,7 +22,7 @@ else setTimeout(pressKeys, 900);
 
 // Film: plays silently the first time it's in view. The strip under it follows the video's clock
 // and moves it too. The host can't send part of a file, which Safari needs to play a video and
-// every browser needs to skip around in one, so the whole film (under 400 KB) is fetched first.
+// every browser needs to skip around in one, so the whole film (about half a megabyte) is fetched first.
 const film = document.querySelector(".screen video");
 const strip = document.querySelector(".strip");
 const slider = strip.querySelector("input");
