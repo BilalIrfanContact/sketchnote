@@ -61,14 +61,19 @@
     <section class="film" id="film">
       <div class="film-head">
         <h2>Watch one happen.</h2>
-        <p>This is the real app, on a shop we broke on purpose. We cut the few seconds it spends writing.</p>
+        <p>This is the real app, on a shop we broke on purpose. The speech bubbles show what’s said out loud. We cut the few seconds it spends writing.</p>
         <div class="play">
-          <button class="sound" type="button">Play with sound</button>
           <button class="pause" type="button">Play</button>
         </div>
       </div>
       <div class="screen">
-        <video poster="media/poster.webp" muted playsinline aria-label="A recording of Sketchnote. Someone says three things are wrong with a checkout page and marks each one, then pastes the notes into a chat."><track kind="captions" srclang="en" label="English" src="media/demo.vtt" default></video>
+        <video poster="media/poster.webp" muted playsinline aria-label="A silent film of Sketchnote. Someone says three things are wrong with a checkout page and marks each one, then pastes the notes into a chat."></video>
+        <!-- What is being said, beside the pointer. Each word shows when it was really spoken. -->
+        <div class="said" aria-hidden="true">
+          <div data-at="2.33" data-until="5.95" style="--x:49.4%;--y:57.2%;--px:69.6%;--py:59.1%"><p><i><b></b><b></b><b></b></i><span data-at="2.48">The</span> <span data-at="2.66">total</span> <span data-at="2.90">is</span> <span data-at="3.08">wrong</span> <span data-at="3.32">here.</span> <span data-at="3.62">It</span> <span data-at="3.74">should</span> <span data-at="3.90">be</span> <span data-at="4.00">$42.</span></p></div>
+          <div data-at="6.27" data-until="9.35" style="--x:49.6%;--y:72.8%;--px:70.1%;--py:78.0%"><p><i><b></b><b></b><b></b></i><span data-at="6.42">The</span> <span data-at="6.64">order</span> <span data-at="6.88">button</span> <span data-at="7.06">is</span> <span data-at="7.24">cut</span> <span data-at="7.44">off</span> <span data-at="7.58">on</span> <span data-at="7.70">the</span> <span data-at="7.88">right.</span></p></div>
+          <div data-at="9.55" data-until="12.5" style="--x:20.1%;--y:41.4%;--px:25.8%;--py:43.8%"><p><i><b></b><b></b><b></b></i><span data-at="9.70">And</span> <span data-at="9.92">these</span> <span data-at="10.10">two</span> <span data-at="10.24">labels</span> <span data-at="10.52">are</span> <span data-at="10.68">on</span> <span data-at="10.84">top</span> <span data-at="11.02">of</span> <span data-at="11.24">each</span> <span data-at="11.42">other.</span></p></div>
+        </div>
       </div>
       <!-- The strip runs on the video's own clock: data-at is the second each card lands. -->
       <div class="strip">

@@ -20,14 +20,14 @@ addEventListener("keydown", (e) => {
 if (reduceMotion) openPaper();
 else setTimeout(pressKeys, 900);
 
-// Film: plays silently the first time it's in view. The strip under it follows the video's clock
+// Film: plays the first time it's in view. The strip under it follows the video's clock
 // and moves it too. The host can't send part of a file, which Safari needs to play a video and
-// every browser needs to skip around in one, so the whole film (about half a megabyte) is fetched first.
-const film = document.querySelector(".screen video");
+// every browser needs to skip around in one, so the whole film (under 400 KB) is fetched first.
+const screen = document.querySelector(".screen");
+const film = screen.querySelector("video");
 const strip = document.querySelector(".strip");
 const slider = strip.querySelector("input");
-const cards = [...strip.querySelectorAll("[data-at]")];
-const soundButton = document.querySelector(".sound");
+const timed = document.querySelectorAll("[data-at]");   // cards, speech bubbles and their words
 const pauseButton = document.querySelector(".pause");
 const phone = matchMedia("(max-width: 620px)").matches;
 let loading = null;
@@ -47,7 +47,7 @@ function follow() {
   strip.style.setProperty("--t", t / slider.max);
   slider.value = t;
   slider.setAttribute("aria-valuetext", `${Math.round(t)} seconds`);
-  for (const card of cards) card.classList.toggle("on", t >= card.dataset.at);
+  for (const el of timed) el.classList.toggle("on", t >= el.dataset.at && t < (el.dataset.until ?? Infinity));
 }
 
 function tick() {
@@ -55,9 +55,9 @@ function tick() {
   if (!film.paused) requestAnimationFrame(tick);
 }
 
-function label() {
+function showState() {
   pauseButton.textContent = film.ended ? "Play again" : film.paused ? "Play" : "Pause";
-  soundButton.textContent = film.muted ? "Play with sound" : "Mute";
+  screen.classList.toggle("playing", !film.paused);
 }
 
 async function play() {
@@ -68,18 +68,11 @@ async function play() {
 
 film.addEventListener("play", tick);
 film.addEventListener("seeked", follow);
-for (const name of ["play", "pause", "ended", "volumechange"]) film.addEventListener(name, label);
+for (const name of ["play", "pause", "ended"]) film.addEventListener(name, showState);
 
 const toggle = () => (film.paused ? play().catch(() => {}) : film.pause());
 pauseButton.addEventListener("click", toggle);
 film.addEventListener("click", toggle);
-soundButton.addEventListener("click", async () => {
-  if (!film.muted) return void (film.muted = true);
-  await load().catch(() => {});
-  film.muted = false;
-  film.currentTime = 0;             // the voice starts in the first seconds, so begin again
-  play().catch(() => {});
-});
 slider.addEventListener("input", async () => {
   const t = slider.value;
   await load().catch(() => {});
