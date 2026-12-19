@@ -201,6 +201,23 @@ pub fn fit_to_speech(words: Vec<Word>, speech: &[(f64, f64)]) -> Vec<Word> {
         .collect()
 }
 
+/// Whether there is any speech at all. Listens piece by piece and stops at the first one
+/// with speech, so it takes almost no time for someone who starts talking right away.
+fn anyone_spoke(audio: &[f32]) -> Result<bool> {
+    const PIECE: usize = 10 * 16000;
+    const OVERLAP: usize = 16000; // a word cut in half by one piece is whole in the next
+    for start in (0..audio.len()).step_by(PIECE - OVERLAP) {
+        let end = (start + PIECE).min(audio.len());
+        if !speech_in(&audio[start..end])?.is_empty() {
+            return Ok(true);
+        }
+        if end == audio.len() {
+            break;
+        }
+    }
+    Ok(false)
+}
+
 /// Words with start/end seconds from a 16 kHz mono s16 WAV.
 pub fn words(wav: &Path, model: &Model) -> Result<Vec<Word>> {
     let audio = read_wav(wav)?;
@@ -213,6 +230,9 @@ pub fn words(wav: &Path, model: &Model) -> Result<Vec<Word>> {
             "The speech model {} isn't downloaded yet. Run `sketchnote download-model` to download it, then retry.",
             model.name
         )))?;
+    }
+    if !anyone_spoke(&audio)? {
+        return Ok(vec![]); // whisper would take seconds to find no words either
     }
     let model_file = model.file();
     whisper_rs::install_logging_hooks(); // keep whisper.cpp's chatter out of the journal
