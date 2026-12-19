@@ -127,3 +127,9 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .install .cmd { background: #fff; color: var(--ink); }
 .install .cmd code { font-size: 15px; }
 .install kbd { font-size: .85em; box-shadow: 0 4px 0 #8a7c50; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 48px var(--pad); }
+.mark { padding: 8px; border: 0; background: none; }
+.mark svg { display: block; width: clamp(110px, 12vw, 180px); }
+.pen { display: none; fill: none; stroke: currentColor; stroke-width: 21; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.drawing .pen { display: block; }
+.drawing .shape { visibility: hidden; }
