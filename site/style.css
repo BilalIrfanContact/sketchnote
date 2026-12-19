@@ -100,3 +100,8 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 /* While recording */
 .bar { display: grid; justify-items: center; gap: 44px; padding-top: 0; background: #fff; text-align: center; }
 .bar img { border-radius: 19px; }
+
+/* Recent captures */
+.recent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 40px clamp(32px, 6vw, 100px); padding-top: 0; background: #fff; }
+.recent img { justify-self: end; border-radius: 18px; }
+.recent p { margin-top: 24px; }
