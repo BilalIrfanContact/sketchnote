@@ -193,6 +193,17 @@ class Ink {
         this.actor.queue_repaint();
     }
 
+    // Calls `fn` with the ink invisible and returns its result. Nothing blinks as long as
+    // `fn` does its work before returning: the screen only repaints afterwards.
+    hiddenDuring(fn) {
+        this.actor.opacity = 0;
+        try {
+            return fn();
+        } finally {
+            this.actor.opacity = 255;
+        }
+    }
+
     // Drops finished ghosts when the view changes (window switch or Interact click),
     // so marks from an earlier screen don't float over a new page.
     clearFinished() {
@@ -689,8 +700,12 @@ export default class Sketchnote extends Extension {
         const file = Gio.File.new_for_path(GLib.build_filenamev([s.dir, rel]));
         const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
         try {
-            const shooter = new Shell.Screenshot();
-            await shooter.screenshot(true, stream);
+            const shoot = () => new Shell.Screenshot().screenshot(true, stream);
+            // Earlier marks are only a guide for the user; each picture gets just its own
+            // mark, drawn by the service. The Shell grabs the pixels during the call and
+            // only writes the file later, so hiding the ink for the call is enough.
+            const ink = this._ui?.ink;
+            await (ink ? ink.hiddenDuring(shoot) : shoot());
             return rel;
         } catch (e) {
             console.error(`sketchnote: snapshot failed: ${e.message}`);
@@ -849,7 +864,7 @@ export default class Sketchnote extends Extension {
             this._ui.catcher.reactive = on;
     }
 
-    // GNOME's recorder is running: red dot, timer, and the red glow around each monitor.
+    // The microphone is recording: red dot, timer, and the red glow around each monitor.
     _showRecording() {
         const ui = this._ui;
         ui.pill.setState('recording');
