@@ -105,3 +105,9 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .recent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 40px clamp(32px, 6vw, 100px); padding-top: 0; background: #fff; }
 .recent img { justify-self: end; border-radius: 18px; }
 .recent p { margin-top: 24px; }
+
+/* Keys */
+.controls dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(32px, 6vw, 100px); margin-top: 56px; }
+.controls dl div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0; }
+.controls dt { display: flex; gap: 8px; font-size: 22px; }
+.controls dd { font-size: 21px; text-align: right; }
