@@ -111,3 +111,10 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .controls dl div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 20px 0; }
 .controls dt { display: flex; gap: 8px; font-size: 22px; }
 .controls dd { font-size: 21px; text-align: right; }
+
+/* Privacy and speed */
+.privacy { background: #fff; }
+.privacy h2 { max-width: 12em; font-size: clamp(38px, 7.4vw, 124px); line-height: 1; }
+.privacy div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 56px; margin-top: 56px; }
+.privacy div p { margin: 0; }
+.speed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; padding-top: 0; background: #fff; }
