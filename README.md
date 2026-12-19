@@ -56,7 +56,7 @@ Then **log out and back in once**, because GNOME only loads new extensions when 
 | **Alt+D** | Switch between drawing and using the app |
 | **Right-click the pencil icon** | Pick one of your last five captures to paste |
 
-A small pill-shaped bar at the top of the screen shows what's happening, from **Recording** to **Ready · Ctrl+V to paste**. If something fails, a notification says why and offers **Retry**. Your recording is kept, so nothing is lost.
+A small pill-shaped bar at the top of the screen shows what's happening, from a red dot and timer to **Ready · Ctrl+V to paste**. If something fails, a notification says why and offers **Retry**. Your recording is kept, so nothing is lost.
 
 <details>
 <summary>Using the app while you record</summary>
@@ -86,7 +86,7 @@ start_in_draw_mode = true
 <summary>What the bar tells you</summary>
 
 - **Starting…** (grey dot): waiting for the mic to start (normally a fraction of a second).
-- **Recording** (red dot): timer, a mic level bar on a fixed −60 to 0 dBFS scale, a red glow around the screen and a stop icon in the top bar. The buttons are Draw, Undo, Cancel and Finish.
+- **Red dot and timer**: recording, with a mic level bar on a fixed −60 to 0 dBFS scale, a red glow around the screen and a stop icon in the top bar. The buttons are Draw, Undo, Cancel and Finish.
 - **Mic is silent** (amber): the mic has recorded only digital silence for 3 seconds, so it's muted, or the wrong or a disconnected input. It clears as soon as sound comes in.
 - **Saving…** then **Transcribing…** (amber): writing down what you said.
 - **Ready · Ctrl+V to paste** (green): the notes are on the clipboard. The bar hides after a few seconds.
@@ -134,7 +134,7 @@ Then run `sketchnote set-key` and paste the key. Keys are stored per `url`; leav
 | OpenAI | `https://api.openai.com/v1` | `whisper-1` (retired on 2027-02-26; newer OpenAI models give no word timings) | $0.36 per hour |
 | [Speaches](https://github.com/speaches-ai/speaches), self-hosted | e.g. `http://localhost:8000/v1` | e.g. `Systran/faster-whisper-large-v3` | free |
 
-When the API falls back to the local model, the bar says "Ready (local model)", and the notification's Retry transcribes through the API again once you've fixed the cause.
+When the API falls back to the local model, the bar says **Ready (local model) · Ctrl+V to paste**, and the notification's Retry transcribes through the API again once you've fixed the cause.
 
 </details>
 
@@ -207,7 +207,7 @@ These are the simplest options, picked deliberately.
 - **Undo** removes the last stroke or pin. Clicks can't be undone, and clicks on the pill or top bar aren't logged.
 - **Timing.** Strokes stay full brightness for 0.5 s, then dim to a faint ghost over 1 s (cleared when you scroll, switch windows or leave Draw mode). In Interact mode they fade out completely. Snapshots are taken as a stroke or pin begins and 0.1 s after a plain click so menus can open. The ink on screen is left out of them, so each picture shows only its own mark. Each crop is the activity's bounding box plus 160 px, at least 640×400, clamped to the window underneath.
 - **Paste.** The two pastes are 0.4 s apart. Alt+Shift+V waits until Alt and Shift are released, otherwise the app would see Ctrl+Alt+Shift+V.
-- **Silence.** Before transcribing, the voice detector listens for any speech at all. If there is none, transcription is skipped and the notes are just the marks, so a capture made without talking is ready in about a second.
+- **Silence.** Before transcribing on your computer, the voice detector listens for any speech at all. If there is none, transcription is skipped and the notes are just the marks, so a capture made without talking is ready in about a second.
 - **Esc and Ctrl+Z** are grabbed globally, but only while a capture runs.
 
 </details>
