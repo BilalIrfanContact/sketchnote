@@ -40,7 +40,7 @@ code, pre { font-family: var(--mono); font-weight: 500; }
 .nav a { text-decoration: none; }
 .nav a:not(.brand):hover { text-decoration: underline; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-.brand svg { width: 36px; height: 25px; }
+.brand svg { width: 33px; height: 32px; }
 
 /* Opening: the keys, and the notes that slide out from behind them */
 .open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(560px, 43vw)); gap: 0 24px; height: max(740px, calc(100dvh - 74px)); padding-block: 0; overflow: hidden; }
