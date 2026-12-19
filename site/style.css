@@ -118,3 +118,12 @@ video::cue { background: rgb(0 0 0 / .82); color: #fff; font: 600 22px/1.4 Figtr
 .privacy div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 56px; margin-top: 56px; }
 .privacy div p { margin: 0; }
 .speed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; padding-top: 0; background: #fff; }
+
+/* Install and footer */
+.install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 48px clamp(32px, 6vw, 100px); background: var(--ink); color: #fff; }
+.install h2 { margin-bottom: 28px; }
+.install ol { display: grid; align-content: start; gap: 36px; }
+.install li p { margin-bottom: 14px; font-size: 23px; }
+.install .cmd { background: #fff; color: var(--ink); }
+.install .cmd code { font-size: 15px; }
+.install kbd { font-size: .85em; box-shadow: 0 4px 0 #8a7c50; }
