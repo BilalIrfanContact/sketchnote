@@ -6,3 +6,7 @@ AGENTS.md
 
 # Wrangler cache (landing page deploys)
 .wrangler
+
+# Local agent skills (installed per machine)
+.claude/
+skills-lock.json
